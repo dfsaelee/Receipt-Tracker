@@ -15,6 +15,7 @@ import software.amazon.awssdk.services.sqs.SqsClient;
 import software.amazon.awssdk.services.sqs.model.*;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Service that polls SQS queue for receipt messages and saves them to database.
@@ -97,9 +98,24 @@ public class SqsReceiptConsumer {
         logger.info("Processing receipt: Store={}, Amount={}", 
             receiptMessage.getStoreName(), receiptMessage.getAmount());
         
-        // Create Receipt entity
-        Receipt receipt = new Receipt();
-        receipt.setUserId(receiptMessage.getUserId());
+        // Check if receipt already exists by imageKey
+        Receipt receipt;
+        Optional<Receipt> existingReceipt = receiptRepository.findByUserIdAndImageKey(
+            receiptMessage.getUserId(), 
+            receiptMessage.getImageKey()
+        );
+        
+        if (existingReceipt.isPresent()) {
+            // Update existing receipt with extracted data
+            receipt = existingReceipt.get();
+            logger.info("Updating existing receipt ID: {}", receipt.getReceiptId());
+        } else {
+            // Create new Receipt entity
+            receipt = new Receipt();
+            receipt.setUserId(receiptMessage.getUserId());
+        }
+        
+        // Set/update receipt fields with extracted data
         receipt.setStoreName(receiptMessage.getStoreName());
         receipt.setAmount(receiptMessage.getAmount());
         receipt.setPurchaseDate(receiptMessage.getPurchaseDate() != null ? 
@@ -110,6 +126,12 @@ public class SqsReceiptConsumer {
         // Save receipt
         Receipt savedReceipt = receiptRepository.save(receipt);
         logger.info("Saved receipt with ID: {}", savedReceipt.getReceiptId());
+        
+        // Delete existing items if updating
+        if (existingReceipt.isPresent()) {
+            receiptItemRepository.deleteByReceiptId(savedReceipt.getReceiptId());
+            logger.info("Deleted existing items for receipt ID: {}", savedReceipt.getReceiptId());
+        }
         
         // Save receipt items
         if (receiptMessage.getItems() != null && !receiptMessage.getItems().isEmpty()) {
@@ -125,4 +147,5 @@ public class SqsReceiptConsumer {
             logger.info("Saved {} receipt items", receiptMessage.getItems().size());
         }
     }
+
 }

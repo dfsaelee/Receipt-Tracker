@@ -376,6 +376,22 @@ public class ReceiptService {
     }
 
     /**
+     * Get receipt by S3 image key
+     * Used to retrieve receipt ID after S3 upload
+     */
+    @Transactional(readOnly = true)
+    public ReceiptResponseDto getReceiptByImageKey(Long userId, String imageKey) {
+        Optional<Receipt> receipt = receiptRepository.findByUserIdAndImageKey(userId, imageKey);
+        
+        if (receipt.isEmpty()) {
+            throw new IllegalArgumentException("Receipt not found with image key: " + imageKey);
+        }
+        
+        return convertToResponseDto(receipt.get());
+    }
+
+
+    /**
      * Convert Receipt entity to ReceiptResponseDto.
      */
     private ReceiptResponseDto convertToResponseDto(Receipt receipt) {

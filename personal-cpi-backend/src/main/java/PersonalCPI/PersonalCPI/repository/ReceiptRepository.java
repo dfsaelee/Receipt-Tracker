@@ -126,4 +126,10 @@ public interface ReceiptRepository extends JpaRepository<Receipt, Long> {
             @Param("userId") Long userId,
             @Param("categoryId") Long categoryId,
             Pageable pageable);
+
+    /**
+     * Find receipt by user ID and S3 image key
+     * Used to retrieve receipt ID after S3 upload
+     */
+    Optional<Receipt> findByUserIdAndImageKey(Long userId, String imageKey);
 }

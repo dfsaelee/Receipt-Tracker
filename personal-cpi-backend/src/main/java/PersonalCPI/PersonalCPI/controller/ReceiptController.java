@@ -341,10 +341,11 @@ public class ReceiptController {
             
             logger.info("File uploaded successfully: {} by user {}", key, userId);
             
-            // Return structured response with the S3 key
+            // Return S3 key - receipt will be created asynchronously by Lambda + SQS consumer
             return ResponseEntity.ok(Map.of(
                 "key", key,
-                "message", "File uploaded successfully"
+                "message", "File uploaded successfully. Receipt data will be extracted and available shortly.",
+                "status", "processing"
             ));
         } catch (IllegalStateException e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -379,5 +380,34 @@ public class ReceiptController {
                     .body(Map.of("error", "Failed to generate image URL: " + e.getMessage()));
         }
     }
+
+    @GetMapping("/by-key")
+    public ResponseEntity<?> getReceiptByKey(@RequestParam String key) {
+        try {
+            // Verify user is authenticated
+            Long userId = getAuthenticatedUserId();
+            
+            // Verify the key belongs to this user (keys are in format: receipts/{userId}/...)
+            if (!key.startsWith("receipts/" + userId + "/")) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("error", "Access denied to this receipt"));
+            }
+            
+            // Get receipt by image key
+            ReceiptResponseDto receipt = receiptService.getReceiptByImageKey(userId, key);
+            return ResponseEntity.ok(receipt);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("error", e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("error", "User not authenticated"));
+        } catch (Exception e) {
+            logger.error("Failed to retrieve receipt by key", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Failed to retrieve receipt: " + e.getMessage()));
+        }
+    }
+
 }
 
