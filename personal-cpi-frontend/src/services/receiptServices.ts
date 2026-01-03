@@ -1,4 +1,5 @@
 import { apiClient } from "../types/api";
+import type { PaginatedReceipts, Receipt } from "../types/receipt";
 
 // upload to s3 
 export const uploadReceipt = async (file: File): Promise<{ key: string }> => {
@@ -51,6 +52,20 @@ export const updateReceipt = async (id: number, data: any) => {
     });
 };
 
+export const getAllReceipts = async (
+    page = 0,
+    size = 20
+): Promise<PaginatedReceipts> => {
+    return apiClient(`receipts/all?page=${page}&size=${size}`);
+};
+
+export const getReceiptsByDateRange = async (
+    startDate: string,
+    endDate: string
+): Promise<PaginatedReceipts> => {
+    return apiClient(`/receipts/date-range?startDate=${startDate}&endDate=${endDate}`);
+};
+
 export const getCurrentMonthSummary = async () => {
     return apiClient('/receipts/summary/current-month');
 };
@@ -59,10 +74,10 @@ export const getMonthlySummary = async () => {
     return apiClient('/receipts/summary/monthly');
 };
 
-export const getTotalSpending = async () => {
+export const getTotalSpending = async (): Promise<{ totalSpending: number }> => {
     return apiClient('/receipts/total');
 };
 
-export const getRecentReceipts = async () => {
+export const getRecentReceipts = async (): Promise<Receipt[]> => {
     return apiClient('/receipts/recent');
 };

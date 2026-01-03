@@ -1,32 +1,66 @@
 export interface Receipt {
-    receiptId: number; 
-    userId: number;
-    storename: string; 
+    receiptId: number;
+    storeName: string;
     purchaseDate: string;
-    categoryId: number | null;
+    categoryId: number;
+    categoryName: string;
     amount: number;
-    createdAt: string;  // ensure localDateTime
-    imageKey: string | null;
-
-    user?: User; // may fix with User
-    category: Category | null;
-    items: ReceiptItem[];  
-
+    createdAt: string;
+    imageKey: string;
+    imageUrl: string;
+    items: ReceiptItem[];
 }
 
 export interface ReceiptItem {
-  receiptItemId: number;
-  receiptId: number;
-  itemName: string;
-  quantity: number | null;
-  unitPrice: number | null; // BigDecimal maps to number
+    receiptItemId: number;
+    receiptId: number;
+    itemName: string;
+    quantity: number;
+    unitPrice: number;
+}
+
+export interface MonthlySummary {
+    year: number;
+    month: number;
+    totalAmount: number;
+    monthName: string;
+}
+
+export interface PersonalCPI {
+    totalSpending: number;
+    momChangePercent: number | null;
+    yoyChangePercent: number | null;
+    categories: {
+        categoryId: number;
+        categoryName: string;
+        spending: number;
+        weightPercent: number;
+        momChangePercent: number | null;
+        yoyChangePercent: number | null;
+    }[];
+}
+
+
+export interface OfficialCPI {
+    indexValue: number;
+    momChangePercent: number;
+    yoyChangePercent: number;
+}
+
+export interface PaginatedReceipts {
+    content: Receipt[];
+    // Add pagination fields if your API returns them
+    totalElements?: number;
+    totalPages?: number;
+    size?: number;
+    number?: number;
 }
 
 export interface Category {
     categoryId: number;
-    name: string; 
+    name: string;
 }
 
 export interface User {
-    userId : number; 
+    userId: number;
 }

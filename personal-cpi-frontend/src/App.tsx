@@ -4,6 +4,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
 import UploadReceiptPage from './pages/UploadReceiptPage';
 import DashBoardPage from './pages/DashBoardPage';
+import Navbar from './components/Navbar';
 // Import other pages as you create them
 
 function App() {
@@ -25,17 +26,19 @@ function App() {
             }
           />
 
+          {/* TEMP: Dashboard without auth for testing */}
           <Route
             path="/dashboard"
             element={
-              <ProtectedRoute>
+              <>
+                <Navbar />
                 <DashBoardPage />
-              </ProtectedRoute>
+              </>
             }
           />
 
-          {/* Redirect root to login */}
-          <Route path="/" element={<Navigate to="/login" replace />} />
+          {/* TEMP: Redirect root to dashboard for testing */}
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>
