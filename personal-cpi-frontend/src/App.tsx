@@ -21,6 +21,7 @@ function App() {
             path="/upload"
             element={
               <ProtectedRoute>
+                <Navbar />
                 <UploadReceiptPage />
               </ProtectedRoute>
             }
@@ -36,7 +37,8 @@ function App() {
               </>
             }
           />
-
+           {/* Redirect root to login */}
+          {/* <Route path="/" element={<Navigate to="/login" replace />} /> */}
           {/* TEMP: Redirect root to dashboard for testing */}
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
         </Routes>

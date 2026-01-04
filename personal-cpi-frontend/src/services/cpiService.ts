@@ -1,55 +1,44 @@
 import { apiClient } from "../types/api";
 import type { PersonalCPI, OfficialCPI } from "../types/receipt";
 
-export interface PersonalCpiData {
-    categoryId: number;
-    categoryName: string;
-    totalSpending: number;
-    momChangePercent: number;
-    yoyChangePercent: number;
-}
-
-export interface OfficialCpiData {
-    categoryId: number;
-    categoryName: string;
-    totalSpending: number;
-    momChangePercent: number;
-    yoyChangePercent: number;
-}
-
-export interface CPIComparison {
-    year: number;
-    month: number;
-    personalCpi: PersonalCpiData[];
-    officialCpi: OfficialCpiData[];
-}
-
 export const cpiService = {
-    // Get personal cpi for current month 
+    // Get personal CPI for specific month
     getPersonalCpi: async (year?: number, month?: number): Promise<PersonalCPI> => {
         const params = new URLSearchParams();
-        if (year) params.set('year', year.toString());
-        if (month) params.set('month', month.toString());
-        return apiClient(`/cpi/personal?${params.toString() ? '?' + params : ''}`);
+        if (year) params.append('year', year.toString());
+        if (month) params.append('month', month.toString());
+
+        return apiClient(`/cpi/personal${params.toString() ? '?' + params : ''}`);
     },
 
-    // Get official cpi for current month 
-    getOfficialCpi: async (year?: number, month?: number): Promise<OfficialCPI> => {
+    // Get official CPI (aggregate or by category)
+    getOfficialCpi: async (year?: number, month?: number, categoryId?: number): Promise<OfficialCPI> => {
         const params = new URLSearchParams();
-        if (year) params.set('year', year.toString());
-        if (month) params.set('month', month.toString());
-        return apiClient(`/cpi/official?${params.toString() ? '?' + params : ''}`);
+        if (year) params.append('year', year.toString());
+        if (month) params.append('month', month.toString());
+        if (categoryId) params.append('categoryId', categoryId.toString());
+
+        return apiClient(`/cpi/official${params.toString() ? '?' + params : ''}`);
     },
 
-    // Get comparison between personal and official cpi for current month 
-    getComparison: async (year?: number, month?: number) => {
-        const params = new URLSearchParams();
-        if (year) params.set('year', year.toString());
-        if (month) params.set('month', month.toString());
-        return apiClient(`/cpi/comparison?${params}`);
-    },
-    // Get time series comparison 
-    getCpiTimeSeries: async (startDate: string, endDate: string) => {
-        return apiClient(`/cpi/comparison/timeseries?startDate=${startDate}&endDate=${endDate}`);
+    // Get official CPI for ALL categories (for comparison chart)
+    getOfficialCpiByCategories: async (
+        year: number,
+        month: number,
+        categoryIds: number[]
+    ): Promise<Map<number, OfficialCPI>> => {
+        const requests = categoryIds.map(id =>
+            cpiService.getOfficialCpi(year, month, id)
+        );
+
+        const results = await Promise.all(requests);
+
+        // Create a map of categoryId -> OfficialCPI
+        const cpiMap = new Map<number, OfficialCPI>();
+        categoryIds.forEach((id, index) => {
+            cpiMap.set(id, results[index]);
+        });
+
+        return cpiMap;
     },
 };
