@@ -102,7 +102,7 @@ public class CPIController {
                     : YearMonth.now();
             
             CPIComparisonService.ComparisonResult result = cpiComparisonService.compareToOfficialCPI(
-                    userId, targetMonth.getYear(), targetMonth.getMonthValue());
+                    userId, targetMonth.getYear(), targetMonth.getMonthValue(), null);
             
             return ResponseEntity.ok(result);
         } catch (IllegalArgumentException e) {
@@ -116,17 +116,18 @@ public class CPIController {
     
     /**
      * Get time series comparison data
-     * GET /api/cpi/comparison/timeseries?startDate=2024-01-01&endDate=2024-12-31
+     * GET /api/cpi/comparison/timeseries?startDate=-01-01&endDate=2024-12-31&categoryId=2
      */
     @GetMapping("/comparison/timeseries")
     public ResponseEntity<?> getComparisonTimeSeries(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            @RequestParam(required = false) Long categoryId) {
         try {
             Long userId = getAuthenticatedUserId();
             
             List<CPIComparisonService.ComparisonResult> results = 
-                    cpiComparisonService.getComparisonTimeSeries(userId, startDate, endDate);
+                    cpiComparisonService.getComparisonTimeSeries(userId, startDate, endDate, categoryId);
             
             return ResponseEntity.ok(results);
         } catch (Exception e) {

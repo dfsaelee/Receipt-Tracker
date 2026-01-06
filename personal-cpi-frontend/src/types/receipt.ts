@@ -59,27 +59,26 @@ export interface PaginatedReceipts {
 export interface Category {
     categoryId: number;
     name: string;
+    description: string;
+    blsSeriesId: string;
 }
 
 export interface User {
     userId: number;
 }
 
+// Backend returns aggregate (flat) structure for time series comparison
 export interface CPIComparisonTimeSeries {
+    userId: number;
     year: number;
     month: number;
-    personalCpi: {
-        categoryId: number;
-        categoryName: string;
-        totalSpending: number;
-        momChangePercent: number | null;
-        yoyChangePercent: number | null;
-    }[];
-    officialCpi: {
-        categoryId: number;
-        categoryName: string;
-        indexValue: number;
-        momChangePercent: number;
-        yoyChangePercent: number;
-    }[];
+    personalTotalSpending: number;
+    personalMomChangePercent: number | null;
+    personalYoyChangePercent: number | null;
+    officialIndexValue: number;
+    officialMomChangePercent: number;
+    officialYoyChangePercent: number;
+    deltaMom: number | null;
+    deltaYoy: number | null;
+    message?: string;  // Optional message for insufficient data
 }

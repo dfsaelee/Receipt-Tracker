@@ -11,6 +11,7 @@ import {
   ResponsiveContainer
 } from 'recharts';
 import { cpiService } from '../services/cpiService';
+import { categoryService } from '../services/categoryService';
 import {
   getMonthlySummary,
   getTotalSpending,
@@ -18,7 +19,7 @@ import {
 } from '../services/receiptServices';
 import CPIComparisonChart from '../components/charts/CPIComparisonChart';
 import { getDateRange } from '../components/charts/cpiChartUtils';
-import type { MonthlySummary, PersonalCPI, Receipt, CPIComparisonTimeSeries } from '../types/receipt';
+import type { MonthlySummary, PersonalCPI, Receipt, CPIComparisonTimeSeries, Category } from '../types/receipt';
 
 export default function DashboardPage() {
   const navigate = useNavigate();
@@ -41,6 +42,7 @@ export default function DashboardPage() {
   const [cpiTimeRange, setCpiTimeRange] = useState<'3M' | '6M' | '1Y' | '2Y'>('6M');
   const [cpiMetricType, setCpiMetricType] = useState<'mom' | 'yoy'>('mom');
   const [selectedTimeSeriesCategory, setSelectedTimeSeriesCategory] = useState<number | 'all'>('all');
+  const [categories, setCategories] = useState<Category[]>([]);
   const [cpiRefreshing, setCpiRefreshing] = useState(false);
   const [cpiError, setCpiError] = useState<string | null>(null);
 
@@ -58,28 +60,30 @@ export default function DashboardPage() {
   }, [categoryYear, categoryMonth, loading]);
 
 
-  // Refresh CPI chart when time range or metric type changes
+  // Refresh CPI chart when time range, metric type, or category changes
   useEffect(() => {
     if (!loading) {
       refreshCPIData();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cpiTimeRange, cpiMetricType, loading]);
+  }, [cpiTimeRange, cpiMetricType, selectedTimeSeriesCategory, loading]);
 
   const loadAllDashboardData = async () => {
     try {
       setLoading(true);
 
       // Fetch global data
-      const [monthly, total, recent] = await Promise.all([
+      const [monthly, total, recent, categoryList] = await Promise.all([
         getMonthlySummary(),
         getTotalSpending(),
         getRecentReceipts(),
+        categoryService.getAllCategories(),
       ]);
 
       setMonthlySummary(monthly);
       setTotalSpending(total.totalSpending || 0);
       setRecentReceipts(recent);
+      setCategories(categoryList);
 
       // Fetch category chart data (current month) - don't let errors crash the dashboard
       try {
@@ -126,7 +130,8 @@ export default function DashboardPage() {
       setCpiError(null);
 
       const { startDate, endDate } = getDateRange(cpiTimeRange);
-      const timeSeriesData = await cpiService.getComparisonTimeSeries(startDate, endDate);
+      const categoryIdParam = selectedTimeSeriesCategory === 'all' ? undefined : selectedTimeSeriesCategory;
+      const timeSeriesData = await cpiService.getComparisonTimeSeries(startDate, endDate, categoryIdParam);
       setCpiTimeSeriesData(timeSeriesData);
 
     } catch (error) {
@@ -324,6 +329,7 @@ export default function DashboardPage() {
         {/* CPI Comparison Chart - Time Series View */}
         <CPIComparisonChart
           data={cpiTimeSeriesData}
+          categories={categories}
           timeRange={cpiTimeRange}
           metricType={cpiMetricType}
           selectedCategory={selectedTimeSeriesCategory}

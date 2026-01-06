@@ -61,10 +61,17 @@ export const cpiService = {
     },
 
     // Get time-series comparison data
-    getComparisonTimeSeries: async (startDate: string, endDate: string): Promise<any[]> => {
+    getComparisonTimeSeries: async (
+        startDate: string,
+        endDate: string,
+        categoryId?: number
+    ): Promise<any[]> => {
         const params = new URLSearchParams();
         params.append('startDate', startDate);
         params.append('endDate', endDate);
+        if (categoryId !== undefined) {
+            params.append('categoryId', categoryId.toString());
+        }
 
         return apiClient(`/cpi/comparison/timeseries?${params}`);
     },

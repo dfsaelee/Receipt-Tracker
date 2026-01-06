@@ -198,6 +198,14 @@ public class PersonalCPIService {
     }
     
     /**
+     * Get category-specific personal CPI for a specific month
+     */
+    @Transactional(readOnly = true)
+    public Optional<PersonalCpiMonthly> getCategoryPersonalCPI(Long userId, Integer year, Integer month, Long categoryId) {
+        return personalCpiMonthlyRepository.findByUserIdAndYearAndMonthAndCategoryId(userId, year, month, categoryId);
+    }
+    
+    /**
      * Recalculate all personal CPI data for a user
      * Limited to last 24 months for performance
      * Useful for data corrections or initial setup

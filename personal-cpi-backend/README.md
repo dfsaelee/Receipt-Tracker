@@ -140,7 +140,7 @@ All endpoints require JWT authentication via `Authorization: Bearer <token>` hea
 |--------|----------|-------------|--------------|
 | GET | `/api/cpi/personal` | Get personal CPI for month | `year`, `month` (defaults to current) |
 | GET | `/api/cpi/comparison` | Compare personal vs official CPI | `year`, `month` (defaults to current) |
-| GET | `/api/cpi/comparison/timeseries` | Time series comparison | `startDate`, `endDate` |
+| GET | `/api/cpi/comparison/timeseries` | Time series comparison | `startDate`, `endDate`, `categoryId` (optional) |
 | POST | `/api/cpi/calculate` | Trigger CPI calculation | `year`, `month` (defaults to current) |
 | GET | `/api/cpi/official` | Get official CPI data | `year`, `month`, `categoryId` (optional) |
 

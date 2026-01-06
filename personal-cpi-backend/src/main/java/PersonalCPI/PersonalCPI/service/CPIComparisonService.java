@@ -34,20 +34,27 @@ public class CPIComparisonService {
     /**
      * Compare personal CPI to official CPI for a specific month
      * Returns a comparison object with deltas and insights
+     * @param categoryId Optional category filter. If null, uses overall CPI. If provided, uses category-specific data.
      */
-    public ComparisonResult compareToOfficialCPI(Long userId, Integer year, Integer month) {
+    public ComparisonResult compareToOfficialCPI(Long userId, Integer year, Integer month, Long categoryId) {
         // Get personal CPI data
-        Optional<PersonalCpiMonthly> personalCpi = personalCPIService.getOverallPersonalCPI(userId, year, month);
+        Optional<PersonalCpiMonthly> personalCpi = (categoryId == null) 
+                ? personalCPIService.getOverallPersonalCPI(userId, year, month)
+                : personalCPIService.getCategoryPersonalCPI(userId, year, month, categoryId);
         
         if (personalCpi.isEmpty()) {
-            throw new IllegalArgumentException("No personal CPI data found for " + year + "-" + month);
+            throw new IllegalArgumentException("No personal CPI data found for " + year + "-" + month 
+                    + (categoryId != null ? " and category " + categoryId : ""));
         }
         
         // Get official CPI data
-        Optional<OfficialCpiData> officialCpi = officialCPIService.getOverallOfficialCPI(year, month);
+        Optional<OfficialCpiData> officialCpi = (categoryId == null)
+                ? officialCPIService.getOverallOfficialCPI(year, month)
+                : officialCPIService.getOfficialCPI(year, month, categoryId);
         
         if (officialCpi.isEmpty()) {
-            throw new IllegalArgumentException("No official CPI data found for " + year + "-" + month);
+            throw new IllegalArgumentException("No official CPI data found for " + year + "-" + month
+                    + (categoryId != null ? " and category " + categoryId : ""));
         }
         
         return buildComparisonResult(userId, year, month, personalCpi.get(), officialCpi.get());
@@ -55,8 +62,9 @@ public class CPIComparisonService {
     
     /**
      * Get time series comparison data for a date range
+     * @param categoryId Optional category filter. If null, uses overall CPI. If provided, uses category-specific data.
      */
-    public List<ComparisonResult> getComparisonTimeSeries(Long userId, LocalDate startDate, LocalDate endDate) {
+    public List<ComparisonResult> getComparisonTimeSeries(Long userId, LocalDate startDate, LocalDate endDate, Long categoryId) {
         List<ComparisonResult> results = new ArrayList<>();
         
         YearMonth start = YearMonth.from(startDate);
@@ -66,7 +74,7 @@ public class CPIComparisonService {
         while (!current.isAfter(end)) {
             try {
                 ComparisonResult result = compareToOfficialCPI(
-                        userId, current.getYear(), current.getMonthValue());
+                        userId, current.getYear(), current.getMonthValue(), categoryId);
                 results.add(result);
             } catch (IllegalArgumentException e) {
                 // Skip months with missing data

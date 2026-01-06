@@ -8,11 +8,12 @@ import {
     Legend,
     ResponsiveContainer
 } from 'recharts';
-import type { CPIComparisonTimeSeries } from '../../types/receipt';
-import { transformTimeSeriesData, getAvailableCategories, type ChartDataPoint } from './cpiChartUtils';
+import type { CPIComparisonTimeSeries, Category } from '../../types/receipt';
+import { transformTimeSeriesData, type ChartDataPoint } from './cpiChartUtils';
 
 interface CPIComparisonChartProps {
     data: CPIComparisonTimeSeries[];
+    categories: Category[];
     timeRange: '3M' | '6M' | '1Y' | '2Y';
     metricType: 'mom' | 'yoy';
     selectedCategory: number | 'all';
@@ -26,6 +27,7 @@ interface CPIComparisonChartProps {
 
 export default function CPIComparisonChart({
     data,
+    categories,
     timeRange,
     metricType,
     selectedCategory,
@@ -37,7 +39,6 @@ export default function CPIComparisonChart({
     onCalculateAll,
 }: CPIComparisonChartProps) {
     const chartData = transformTimeSeriesData(data, selectedCategory, metricType);
-    const availableCategories = getAvailableCategories(data);
 
     // Custom tooltip that handles null values gracefully
     const CustomTooltip = ({ active, payload }: any) => {
@@ -118,8 +119,8 @@ export default function CPIComparisonChart({
                         className="border border-gray-300 rounded px-2 py-1 text-sm bg-white"
                     >
                         <option value="all">All Items (Weighted Avg)</option>
-                        {availableCategories.map(cat => (
-                            <option key={cat.id} value={cat.id}>{cat.name}</option>
+                        {categories.map(cat => (
+                            <option key={cat.categoryId} value={cat.categoryId}>{cat.name}</option>
                         ))}
                     </select>
 

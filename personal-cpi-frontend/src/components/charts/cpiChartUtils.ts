@@ -8,31 +8,9 @@ export interface ChartDataPoint {
     difference: number | null;
 }
 
-export interface CategoryOption {
-    id: number;
-    name: string;
-}
-
-/**
- * Extract unique categories from time series data for the category dropdown
- */
-export function getAvailableCategories(data: CPIComparisonTimeSeries[]): CategoryOption[] {
-    if (!data || data.length === 0) return [];
-
-    const categoriesMap = new Map<number, string>();
-    data.forEach(month => {
-        month.personalCpi?.forEach(cat => categoriesMap.set(cat.categoryId, cat.categoryName));
-        month.officialCpi?.forEach(cat => categoriesMap.set(cat.categoryId, cat.categoryName));
-    });
-
-    return Array.from(categoriesMap.entries())
-        .map(([id, name]) => ({ id, name }))
-        .sort((a, b) => a.name.localeCompare(b.name));
-}
-
 /**
  * Transform time-series CPI data for the chart.
- * Returns null for missing data points so the line chart can skip them.
+ * Backend returns pre-aggregated data, so we just extract the values directly.
  */
 export function transformTimeSeriesData(
     data: CPIComparisonTimeSeries[],
@@ -41,50 +19,22 @@ export function transformTimeSeriesData(
 ): ChartDataPoint[] {
     if (!data || data.length === 0) return [];
 
+    // Note: selectedCategory parameter kept for interface compatibility
+    // Category filtering happens on backend via API parameter, not here
+    // The data received is already filtered by the selected category
     return data.map(monthData => {
-        const personalCpiList = monthData.personalCpi ?? [];
-        const officialCpiList = monthData.officialCpi ?? [];
+        // Extract the appropriate metric based on type
+        const personalCPI = metricType === 'mom'
+            ? monthData.personalMomChangePercent
+            : monthData.personalYoyChangePercent;
 
-        let personalCPI: number | null = null;
-        let officialCPI: number | null = null;
+        const officialCPI = metricType === 'mom'
+            ? monthData.officialMomChangePercent
+            : monthData.officialYoyChangePercent;
 
-        if (selectedCategory === 'all') {
-            // Calculate weighted average for personal CPI
-            const personalAggregate = personalCpiList.reduce((sum, cat) => {
-                const metric = metricType === 'mom' ? cat.momChangePercent : cat.yoyChangePercent;
-                return sum + (metric ?? 0) * (cat.totalSpending ?? 0);
-            }, 0);
-
-            const totalSpending = personalCpiList.reduce((sum, cat) => sum + (cat.totalSpending ?? 0), 0);
-            personalCPI = totalSpending > 0 ? personalAggregate / totalSpending : null;
-
-            // Calculate simple average for official CPI (they all have equal weight)
-            if (officialCpiList.length > 0) {
-                const officialAggregate = officialCpiList.reduce((sum, cat) => {
-                    const metric = metricType === 'mom' ? cat.momChangePercent : cat.yoyChangePercent;
-                    return sum + (metric ?? 0);
-                }, 0);
-                officialCPI = officialAggregate / officialCpiList.length;
-            }
-        } else {
-            // Filter by specific category
-            const personalCat = personalCpiList.find(c => c.categoryId === selectedCategory);
-            const officialCat = officialCpiList.find(c => c.categoryId === selectedCategory);
-
-            if (personalCat) {
-                const metric = metricType === 'mom' ? personalCat.momChangePercent : personalCat.yoyChangePercent;
-                personalCPI = metric;
-            }
-
-            if (officialCat) {
-                const metric = metricType === 'mom' ? officialCat.momChangePercent : officialCat.yoyChangePercent;
-                officialCPI = metric ?? null;
-            }
-        }
-
-        const difference = (personalCPI !== null && officialCPI !== null)
-            ? personalCPI - officialCPI
-            : null;
+        const difference = metricType === 'mom'
+            ? monthData.deltaMom
+            : monthData.deltaYoy;
 
         return {
             dateLabel: `${new Date(monthData.year, monthData.month - 1).toLocaleString('default', { month: 'short' })} ${monthData.year}`,
