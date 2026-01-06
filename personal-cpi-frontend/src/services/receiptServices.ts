@@ -52,6 +52,12 @@ export const updateReceipt = async (id: number, data: any) => {
     });
 };
 
+export const deleteReceipt = async (id: number): Promise<void> => {
+    return apiClient(`/receipts/${id}`, {
+        method: 'DELETE',
+    });
+};
+
 export const getAllReceipts = async (
     page = 0,
     size = 20

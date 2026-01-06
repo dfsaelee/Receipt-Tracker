@@ -62,6 +62,7 @@ public class CPIComparisonService {
     
     /**
      * Get time series comparison data for a date range
+     * Returns all months in range, personal CPI can be null if no data exists
      * @param categoryId Optional category filter. If null, uses overall CPI. If provided, uses category-specific data.
      */
     public List<ComparisonResult> getComparisonTimeSeries(Long userId, LocalDate startDate, LocalDate endDate, Long categoryId) {
@@ -72,13 +73,22 @@ public class CPIComparisonService {
         
         YearMonth current = start;
         while (!current.isAfter(end)) {
-            try {
-                ComparisonResult result = compareToOfficialCPI(
-                        userId, current.getYear(), current.getMonthValue(), categoryId);
-                results.add(result);
-            } catch (IllegalArgumentException e) {
-                // Skip months with missing data
-            }
+            // Get personal CPI data (may be null)
+            Optional<PersonalCpiMonthly> personalCpi = (categoryId == null) 
+                    ? personalCPIService.getOverallPersonalCPI(userId, current.getYear(), current.getMonthValue())
+                    : personalCPIService.getCategoryPersonalCPI(userId, current.getYear(), current.getMonthValue(), categoryId);
+            
+            // Get official CPI data (may be null)
+            Optional<OfficialCpiData> officialCpi = (categoryId == null)
+                    ? officialCPIService.getOverallOfficialCPI(current.getYear(), current.getMonthValue())
+                    : officialCPIService.getOfficialCPI(current.getYear(), current.getMonthValue(), categoryId);
+            
+            // Always add a result, even if data is missing
+            ComparisonResult result = buildComparisonResult(
+                    userId, current.getYear(), current.getMonthValue(), 
+                    personalCpi.orElse(null), officialCpi.orElse(null));
+            results.add(result);
+            
             current = current.plusMonths(1);
         }
         
@@ -87,6 +97,7 @@ public class CPIComparisonService {
     
     /**
      * Build comparison result object
+     * Both personalCpi and officialCpi can be null
      */
     private ComparisonResult buildComparisonResult(
             Long userId, Integer year, Integer month,
@@ -97,29 +108,35 @@ public class CPIComparisonService {
         result.setYear(year);
         result.setMonth(month);
         
-        // Personal CPI data
-        result.setPersonalTotalSpending(personalCpi.getTotalSpending());
-        result.setPersonalMomChangePercent(personalCpi.getMomChangePercent());
-        result.setPersonalYoyChangePercent(personalCpi.getYoyChangePercent());
-        
-        // Official CPI data
-        result.setOfficialIndexValue(officialCpi.getIndexValue());
-        result.setOfficialMomChangePercent(officialCpi.getMomChangePercent());
-        result.setOfficialYoyChangePercent(officialCpi.getYoyChangePercent());
-        
-        // Calculate deltas
-        if (personalCpi.getMomChangePercent() != null && officialCpi.getMomChangePercent() != null) {
-            BigDecimal deltaMom = personalCpi.getMomChangePercent()
-                    .subtract(officialCpi.getMomChangePercent())
-                    .setScale(2, RoundingMode.HALF_UP);
-            result.setDeltaMom(deltaMom);
+        // Personal CPI data (can be null)
+        if (personalCpi != null) {
+            result.setPersonalTotalSpending(personalCpi.getTotalSpending());
+            result.setPersonalMomChangePercent(personalCpi.getMomChangePercent());
+            result.setPersonalYoyChangePercent(personalCpi.getYoyChangePercent());
         }
         
-        if (personalCpi.getYoyChangePercent() != null && officialCpi.getYoyChangePercent() != null) {
-            BigDecimal deltaYoy = personalCpi.getYoyChangePercent()
-                    .subtract(officialCpi.getYoyChangePercent())
-                    .setScale(2, RoundingMode.HALF_UP);
-            result.setDeltaYoy(deltaYoy);
+        // Official CPI data (can be null)
+        if (officialCpi != null) {
+            result.setOfficialIndexValue(officialCpi.getIndexValue());
+            result.setOfficialMomChangePercent(officialCpi.getMomChangePercent());
+            result.setOfficialYoyChangePercent(officialCpi.getYoyChangePercent());
+        }
+        
+        // Calculate deltas (only if both values exist)
+        if (personalCpi != null && officialCpi != null) {
+            if (personalCpi.getMomChangePercent() != null && officialCpi.getMomChangePercent() != null) {
+                BigDecimal deltaMom = personalCpi.getMomChangePercent()
+                        .subtract(officialCpi.getMomChangePercent())
+                        .setScale(2, RoundingMode.HALF_UP);
+                result.setDeltaMom(deltaMom);
+            }
+            
+            if (personalCpi.getYoyChangePercent() != null && officialCpi.getYoyChangePercent() != null) {
+                BigDecimal deltaYoy = personalCpi.getYoyChangePercent()
+                        .subtract(officialCpi.getYoyChangePercent())
+                        .setScale(2, RoundingMode.HALF_UP);
+                result.setDeltaYoy(deltaYoy);
+            }
         }
         
         // Generate message
