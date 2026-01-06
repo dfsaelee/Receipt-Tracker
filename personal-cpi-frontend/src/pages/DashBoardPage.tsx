@@ -1,8 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  LineChart,
-  Line,
   BarChart,
   Bar,
   XAxis,
@@ -18,7 +16,9 @@ import {
   getTotalSpending,
   getRecentReceipts
 } from '../services/receiptServices';
-import type { MonthlySummary, PersonalCPI, OfficialCPI, Receipt } from '../types/receipt';
+import CPIComparisonChart from '../components/charts/CPIComparisonChart';
+import { getDateRange } from '../components/charts/cpiChartUtils';
+import type { MonthlySummary, PersonalCPI, Receipt, CPIComparisonTimeSeries } from '../types/receipt';
 
 export default function DashboardPage() {
   const navigate = useNavigate();
@@ -34,14 +34,15 @@ export default function DashboardPage() {
   const [categoryYear, setCategoryYear] = useState<number>(new Date().getFullYear());
   const [categoryMonth, setCategoryMonth] = useState<number>(new Date().getMonth() + 1);
   const [categoryRefreshing, setCategoryRefreshing] = useState(false);
+  const [categoryError, setCategoryError] = useState<string | null>(null);
 
-  // CPI Comparison Chart state
-  const [cpiPersonalCPI, setCpiPersonalCPI] = useState<PersonalCPI | null>(null);
-  const [cpiOfficialCPIMap, setCpiOfficialCPIMap] = useState<Map<number, OfficialCPI>>(new Map());
-  const [cpiViewMode, setCpiViewMode] = useState<'specific' | 'timeseries'>('specific');
-  const [cpiYear, setCpiYear] = useState<number>(new Date().getFullYear());
-  const [cpiMonth, setCpiMonth] = useState<number>(new Date().getMonth() + 1);
+  // CPI Comparison Chart state (time-series)
+  const [cpiTimeSeriesData, setCpiTimeSeriesData] = useState<CPIComparisonTimeSeries[]>([]);
+  const [cpiTimeRange, setCpiTimeRange] = useState<'3M' | '6M' | '1Y' | '2Y'>('6M');
+  const [cpiMetricType, setCpiMetricType] = useState<'mom' | 'yoy'>('mom');
+  const [selectedTimeSeriesCategory, setSelectedTimeSeriesCategory] = useState<number | 'all'>('all');
   const [cpiRefreshing, setCpiRefreshing] = useState(false);
+  const [cpiError, setCpiError] = useState<string | null>(null);
 
   // Initial load - fetch all data
   useEffect(() => {
@@ -53,14 +54,17 @@ export default function DashboardPage() {
     if (!loading) {
       refreshCategoryData();
     }
-  }, [categoryYear, categoryMonth]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [categoryYear, categoryMonth, loading]);
 
-  // Refresh CPI chart when its filters change
+
+  // Refresh CPI chart when time range or metric type changes
   useEffect(() => {
     if (!loading) {
       refreshCPIData();
     }
-  }, [cpiYear, cpiMonth, cpiViewMode]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cpiTimeRange, cpiMetricType, loading]);
 
   const loadAllDashboardData = async () => {
     try {
@@ -77,11 +81,19 @@ export default function DashboardPage() {
       setTotalSpending(total.totalSpending || 0);
       setRecentReceipts(recent);
 
-      // Fetch category chart data (current month)
-      await refreshCategoryData();
+      // Fetch category chart data (current month) - don't let errors crash the dashboard
+      try {
+        await refreshCategoryData();
+      } catch (err) {
+        console.error('Category data fetch failed during initial load:', err);
+      }
 
-      // Fetch CPI chart data (current month)
-      await refreshCPIData();
+      // Fetch CPI chart data (current month) - don't let errors crash the dashboard
+      try {
+        await refreshCPIData();
+      } catch (err) {
+        console.error('CPI data fetch failed during initial load:', err);
+      }
 
     } catch (error) {
       console.error('Failed to load dashboard:', error);
@@ -93,12 +105,16 @@ export default function DashboardPage() {
   const refreshCategoryData = async () => {
     try {
       setCategoryRefreshing(true);
+      setCategoryError(null);
 
       const personal = await cpiService.getPersonalCpi(categoryYear, categoryMonth);
       setCategoryPersonalCPI(personal);
 
     } catch (error) {
       console.error('Failed to refresh category data:', error);
+      setCategoryError(error instanceof Error ? error.message : 'Failed to load category data');
+      // Set to null on error to prevent crashes
+      setCategoryPersonalCPI(null);
     } finally {
       setCategoryRefreshing(false);
     }
@@ -107,29 +123,35 @@ export default function DashboardPage() {
   const refreshCPIData = async () => {
     try {
       setCpiRefreshing(true);
+      setCpiError(null);
 
-      if (cpiViewMode === 'specific') {
-        // Fetch personal CPI for selected month
-        const personal = await cpiService.getPersonalCpi(cpiYear, cpiMonth);
-        setCpiPersonalCPI(personal);
-
-        // Fetch official CPI for each category
-        if (personal && personal.categories.length > 0) {
-          const categoryIds = personal.categories.map(c => c.categoryId);
-          const officialMap = await cpiService.getOfficialCpiByCategories(
-            cpiYear,
-            cpiMonth,
-            categoryIds
-          );
-          setCpiOfficialCPIMap(officialMap);
-        }
-      } else {
-        // TODO: Implement time series mode when needed
-        console.log('Time series mode not yet implemented');
-      }
+      const { startDate, endDate } = getDateRange(cpiTimeRange);
+      const timeSeriesData = await cpiService.getComparisonTimeSeries(startDate, endDate);
+      setCpiTimeSeriesData(timeSeriesData);
 
     } catch (error) {
       console.error('Failed to refresh CPI data:', error);
+      setCpiError(error instanceof Error ? error.message : 'Failed to load CPI data');
+      setCpiTimeSeriesData([]);
+    } finally {
+      setCpiRefreshing(false);
+    }
+  };
+
+  const handleCalculateCPI = async () => {
+    try {
+      setCpiRefreshing(true);
+
+      // Call the calculate endpoint to recalculate ALL personal CPI (past 2 years)
+      const response = await cpiService.calculateAllPersonalCpi();
+      console.log('CPI calculation triggered:', response);
+
+      // Refresh the CPI data after calculation
+      await refreshCPIData();
+
+    } catch (error) {
+      console.error('Failed to calculate CPI:', error);
+      alert('Failed to calculate CPI. Please try again.');
     } finally {
       setCpiRefreshing(false);
     }
@@ -145,55 +167,26 @@ export default function DashboardPage() {
     });
 
     return sorted.map(item => ({
-      month: `${item.monthName.substring(0, 3)} ${item.year}`,
+      // Safe: generate month name from date instead of trusting backend string
+      month: `${new Date(item.year, item.month - 1).toLocaleString('default', { month: 'short' })} ${item.year}`,
       spending: item.totalAmount,
     }));
   };
 
   // Get spending by category for category chart
   const getCategorySpendingData = () => {
-    if (!categoryPersonalCPI) return [];
+    if (!categoryPersonalCPI || !categoryPersonalCPI.categories) return [];
 
     return categoryPersonalCPI.categories
-      .filter(c => c.spending > 0)
-      .map(category => ({
+      .filter((c: any) => c.spending > 0)
+      .map((category: any) => ({
         name: category.categoryName,
         value: category.spending,
         percentage: category.weightPercent,
       }))
-      .sort((a, b) => b.value - a.value);
+      .sort((a: any, b: any) => b.value - a.value);
   };
 
-  // Transform CPI data for comparison chart
-  const getCPIChartData = () => {
-    if (!cpiPersonalCPI || cpiOfficialCPIMap.size === 0) return [];
-
-    return cpiPersonalCPI.categories
-      .filter(category => category.spending > 0)
-      .map(category => {
-        const officialData = cpiOfficialCPIMap.get(category.categoryId);
-
-        return {
-          category: category.categoryName,
-          categoryShort: category.categoryName.length > 15
-            ? category.categoryName.substring(0, 15) + '...'
-            : category.categoryName,
-
-          // Personal inflation rates
-          personalYoY: category.yoyChangePercent ?? 0,
-          personalMoM: category.momChangePercent ?? 0,
-          personalSpending: category.spending,
-
-          // Official inflation rates
-          officialYoY: officialData?.yoyChangePercent ?? 0,
-          officialMoM: officialData?.momChangePercent ?? 0,
-
-          // Calculate difference
-          inflationDiff: (category.yoyChangePercent ?? 0) - (officialData?.yoyChangePercent ?? 0),
-        };
-      })
-      .sort((a, b) => b.personalSpending - a.personalSpending);
-  };
 
   if (loading) {
     return (
@@ -233,7 +226,7 @@ export default function DashboardPage() {
               {new Date(categoryYear, categoryMonth - 1).toLocaleString('default', { month: 'short', year: 'numeric' })}
             </h3>
             <p className="text-3xl font-bold mt-2">
-              ${categoryPersonalCPI?.totalSpending.toFixed(2) || '0.00'}
+              ${categoryPersonalCPI?.totalSpending?.toFixed(2) ?? '0.00'}
             </p>
             {categoryPersonalCPI && categoryPersonalCPI.momChangePercent !== null && categoryPersonalCPI.momChangePercent !== undefined && (
               <p className={`text-sm mt-1 font-semibold ${categoryPersonalCPI.momChangePercent > 0 ? 'text-red-600' : 'text-green-600'}`}>
@@ -274,216 +267,73 @@ export default function DashboardPage() {
           )}
         </div>
 
-        {/* Category Spending Breakdown - Independent month/year filter */}
-        <div className={`bg-white p-6 rounded-lg shadow mb-8 transition-opacity duration-300 ${categoryRefreshing ? 'opacity-50' : 'opacity-100'}`}>
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-xl font-bold">
-              Spending by Category
-            </h2>
 
-            {/* Category chart filters */}
-            <div className="flex gap-4">
-              <select
-                value={categoryMonth}
-                onChange={(e) => setCategoryMonth(Number(e.target.value))}
-                className="border border-gray-300 rounded px-3 py-2"
-              >
-                {Array.from({ length: 12 }, (_, i) => (
-                  <option key={i + 1} value={i + 1}>
-                    {new Date(2024, i).toLocaleString('default', { month: 'long' })}
-                  </option>
-                ))}
-              </select>
+        {/* Category Spending Breakdown - Only show if no error */}
+        {!categoryError && (
+          <div className={`bg-white p-6 rounded-lg shadow mb-8 transition-opacity duration-300 ${categoryRefreshing ? 'opacity-50' : 'opacity-100'}`}>
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-xl font-bold">
+                Spending by Category
+              </h2>
 
-              <select
-                value={categoryYear}
-                onChange={(e) => setCategoryYear(Number(e.target.value))}
-                className="border border-gray-300 rounded px-3 py-2"
-              >
-                {[2026, 2025, 2024, 2023, 2022].map(year => (
-                  <option key={year} value={year}>{year}</option>
-                ))}
-              </select>
-            </div>
-          </div>
+              {/* Category chart filters */}
+              <div className="flex gap-4">
+                <select
+                  value={categoryMonth}
+                  onChange={(e) => setCategoryMonth(Number(e.target.value))}
+                  className="border border-gray-300 rounded px-3 py-2"
+                >
+                  {Array.from({ length: 12 }, (_, i) => (
+                    <option key={i + 1} value={i + 1}>
+                      {new Date(2024, i).toLocaleString('default', { month: 'long' })}
+                    </option>
+                  ))}
+                </select>
 
-          {getCategorySpendingData().length > 0 ? (
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={getCategorySpendingData()} layout="vertical">
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis type="number" />
-                <YAxis dataKey="name" type="category" width={150} />
-                <Tooltip formatter={(value) => `$${Number(value).toFixed(2)}`} />
-                <Bar dataKey="value" fill="#8b5cf6" name="Spending ($)" />
-              </BarChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className="text-center text-gray-500 py-12">
-              No spending data for {new Date(categoryYear, categoryMonth - 1).toLocaleString('default', { month: 'long', year: 'numeric' })}
-            </div>
-          )}
-        </div>
-
-        {/* CPI Comparison Chart - Independent month/year filter with mode toggle */}
-        <div className={`bg-white p-6 rounded-lg shadow mb-8 transition-opacity duration-300 ${cpiRefreshing ? 'opacity-50' : 'opacity-100'}`}>
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-xl font-bold">
-              Personal vs Official CPI Comparison
-            </h2>
-
-            {/* CPI chart filters */}
-            <div className="flex gap-4">
-              <select
-                value={cpiViewMode}
-                onChange={(e) => setCpiViewMode(e.target.value as 'specific' | 'timeseries')}
-                className="border border-gray-300 rounded px-3 py-2"
-              >
-                <option value="specific">Specific Month</option>
-                <option value="timeseries">Time Series (Coming Soon)</option>
-              </select>
-
-              {cpiViewMode === 'specific' && (
-                <>
-                  <select
-                    value={cpiMonth}
-                    onChange={(e) => setCpiMonth(Number(e.target.value))}
-                    className="border border-gray-300 rounded px-3 py-2"
-                  >
-                    {Array.from({ length: 12 }, (_, i) => (
-                      <option key={i + 1} value={i + 1}>
-                        {new Date(2024, i).toLocaleString('default', { month: 'long' })}
-                      </option>
-                    ))}
-                  </select>
-
-                  <select
-                    value={cpiYear}
-                    onChange={(e) => setCpiYear(Number(e.target.value))}
-                    className="border border-gray-300 rounded px-3 py-2"
-                  >
-                    {[2026, 2025, 2024, 2023, 2022].map(year => (
-                      <option key={year} value={year}>{year}</option>
-                    ))}
-                  </select>
-                </>
-              )}
-            </div>
-          </div>
-
-          <p className="text-sm text-gray-600 mb-6">
-            Year-over-Year Change for {new Date(cpiYear, cpiMonth - 1).toLocaleString('default', { month: 'long', year: 'numeric' })}
-          </p>
-
-          {getCPIChartData().length > 0 ? (
-            <>
-              <ResponsiveContainer width="100%" height={400}>
-                <LineChart data={getCPIChartData()}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis
-                    dataKey="categoryShort"
-                    angle={-45}
-                    textAnchor="end"
-                    height={120}
-                    interval={0}
-                    style={{ fontSize: '12px' }}
-                  />
-                  <YAxis
-                    label={{ value: 'Year-over-Year Change (%)', angle: -90, position: 'insideLeft' }}
-                  />
-                  <Tooltip
-                    content={({ active, payload }) => {
-                      if (active && payload && payload.length) {
-                        const data = payload[0].payload;
-                        return (
-                          <div className="bg-white p-4 border border-gray-300 rounded shadow-lg">
-                            <p className="font-bold mb-2">{data.category}</p>
-                            <p className="text-blue-600">Your Inflation: {data.personalYoY.toFixed(2)}%</p>
-                            <p className="text-green-600">Official CPI: {data.officialYoY.toFixed(2)}%</p>
-                            <p className="text-gray-600 text-sm mt-2">
-                              Spending: ${data.personalSpending.toFixed(2)}
-                            </p>
-                            <p className={`text-sm font-semibold mt-1 ${data.inflationDiff > 0 ? 'text-red-600' : 'text-green-600'}`}>
-                              {data.inflationDiff > 0 ? '↑' : '↓'} {Math.abs(data.inflationDiff).toFixed(2)}% difference
-                            </p>
-                          </div>
-                        );
-                      }
-                      return null;
-                    }}
-                  />
-                  <Legend />
-                  <Line
-                    type="monotone"
-                    dataKey="personalYoY"
-                    stroke="#3b82f6"
-                    strokeWidth={3}
-                    name="Your Inflation (YoY %)"
-                    dot={{ r: 6 }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="officialYoY"
-                    stroke="#10b981"
-                    strokeWidth={3}
-                    name="Official CPI (YoY %)"
-                    dot={{ r: 6 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-
-              {/* Summary Table */}
-              <div className="mt-6 overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Category</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Your Inflation</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Official CPI</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Difference</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Spending</th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
-                    {getCPIChartData().map((item, idx) => (
-                      <tr key={idx}>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                          {item.category}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-blue-600 font-semibold">
-                          {item.personalYoY.toFixed(2)}%
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-green-600 font-semibold">
-                          {item.officialYoY.toFixed(2)}%
-                        </td>
-                        <td className={`px-6 py-4 whitespace-nowrap text-sm font-semibold ${item.inflationDiff > 0 ? 'text-red-600' : 'text-green-600'
-                          }`}>
-                          {item.inflationDiff > 0 ? '+' : ''}{item.inflationDiff.toFixed(2)}%
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          ${item.personalSpending.toFixed(2)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <select
+                  value={categoryYear}
+                  onChange={(e) => setCategoryYear(Number(e.target.value))}
+                  className="border border-gray-300 rounded px-3 py-2"
+                >
+                  {[2026, 2025, 2024, 2023, 2022].map(year => (
+                    <option key={year} value={year}>{year}</option>
+                  ))}
+                </select>
               </div>
-            </>
-          ) : (
-            <div className="text-center text-gray-500 py-12">
-              No CPI data available for {new Date(cpiYear, cpiMonth - 1).toLocaleString('default', { month: 'long', year: 'numeric' })}
             </div>
-          )}
 
-          <div className="mt-6 text-sm text-gray-600 bg-blue-50 p-4 rounded">
-            <p className="font-medium mb-2">💡 How to read this chart:</p>
-            <ul className="list-disc list-inside space-y-1">
-              <li><span className="text-blue-600 font-semibold">Blue line</span> = Your personal inflation rate in each category</li>
-              <li><span className="text-green-600 font-semibold">Green line</span> = Official US CPI inflation rate</li>
-              <li><span className="text-red-600 font-semibold">Higher blue line</span> = You're experiencing MORE inflation than average</li>
-              <li><span className="text-green-600 font-semibold">Lower blue line</span> = You're experiencing LESS inflation than average</li>
-            </ul>
+            {getCategorySpendingData().length > 0 ? (
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={getCategorySpendingData()} layout="vertical">
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis type="number" />
+                  <YAxis dataKey="name" type="category" width={150} />
+                  <Tooltip formatter={(value) => `$${Number(value).toFixed(2)}`} />
+                  <Bar dataKey="value" fill="#8b5cf6" name="Spending ($)" />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="text-center text-gray-500 py-12">
+                No spending data for {new Date(categoryYear, categoryMonth - 1).toLocaleString('default', { month: 'long', year: 'numeric' })}
+              </div>
+            )}
           </div>
-        </div>
+        )}
+
+
+        {/* CPI Comparison Chart - Time Series View */}
+        <CPIComparisonChart
+          data={cpiTimeSeriesData}
+          timeRange={cpiTimeRange}
+          metricType={cpiMetricType}
+          selectedCategory={selectedTimeSeriesCategory}
+          loading={cpiRefreshing}
+          error={cpiError}
+          onTimeRangeChange={setCpiTimeRange}
+          onMetricTypeChange={setCpiMetricType}
+          onCategoryChange={setSelectedTimeSeriesCategory}
+          onCalculateAll={handleCalculateCPI}
+        />
 
         {/* Quick Actions */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

@@ -41,4 +41,31 @@ export const cpiService = {
 
         return cpiMap;
     },
+
+    // Calculate personal CPI for a specific month
+    calculatePersonalCpi: async (year: number, month: number): Promise<{ message: string }> => {
+        const params = new URLSearchParams();
+        params.append('year', year.toString());
+        params.append('month', month.toString());
+
+        return apiClient(`/cpi/calculate?${params}`, {
+            method: 'POST',
+        });
+    },
+
+    // Calculate all personal CPI (past 2 years)
+    calculateAllPersonalCpi: async (): Promise<{ message: string }> => {
+        return apiClient(`/cpi/calculate`, {
+            method: 'POST',
+        });
+    },
+
+    // Get time-series comparison data
+    getComparisonTimeSeries: async (startDate: string, endDate: string): Promise<any[]> => {
+        const params = new URLSearchParams();
+        params.append('startDate', startDate);
+        params.append('endDate', endDate);
+
+        return apiClient(`/cpi/comparison/timeseries?${params}`);
+    },
 };

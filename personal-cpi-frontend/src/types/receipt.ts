@@ -64,3 +64,22 @@ export interface Category {
 export interface User {
     userId: number;
 }
+
+export interface CPIComparisonTimeSeries {
+    year: number;
+    month: number;
+    personalCpi: {
+        categoryId: number;
+        categoryName: string;
+        totalSpending: number;
+        momChangePercent: number | null;
+        yoyChangePercent: number | null;
+    }[];
+    officialCpi: {
+        categoryId: number;
+        categoryName: string;
+        indexValue: number;
+        momChangePercent: number;
+        yoyChangePercent: number;
+    }[];
+}

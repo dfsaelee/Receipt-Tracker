@@ -56,7 +56,7 @@ export const getAllReceipts = async (
     page = 0,
     size = 20
 ): Promise<PaginatedReceipts> => {
-    return apiClient(`receipts/all?page=${page}&size=${size}`);
+    return apiClient(`/receipts/all?page=${page}&size=${size}`);
 };
 
 export const getReceiptsByDateRange = async (
