@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { uploadReceipt, pollForReceipt, updateReceipt, deleteReceipt } from '../services/receiptServices';
+import { uploadReceipt, pollForReceipt, updateReceiptCategory, deleteReceipt } from '../services/receiptServices';
 import { categoryService } from '../services/categoryService';
 import type { Category } from '../types/receipt';
 
@@ -85,28 +85,18 @@ export default function UploadReceiptPage() {
     }
 
     try {
-      // Prepare update payload with only the fields backend expects
-      const updatePayload = {
-        storeName: receipt.storeName,
-        purchaseDate: receipt.purchaseDate,
-        categoryId: selectedCategoryId,
-        amount: receipt.amount,
-        imageKey: receipt.imageKey,
-        items: receipt.items || [],
-      };
+      // Use dedicated category update endpoint
+      console.log('Updating category for receipt:', receipt.receiptId, 'to category:', selectedCategoryId);
 
-      console.log('Sending update payload:', updatePayload);
-
-      await updateReceipt(receipt.receiptId, updatePayload);
+      await updateReceiptCategory(receipt.receiptId, selectedCategoryId);
 
       alert('Receipt saved successfully!');
 
-      // Navigate to receipts page or dashboard
+      // Navigate to receipts page
       navigate('/receipts');
     } catch (error) {
       console.error('Failed to save receipt:', error);
 
-      // Try to extract more detailed error info
       let errorMessage = 'Failed to save receipt. ';
       if (error instanceof Error) {
         errorMessage += error.message;

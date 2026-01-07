@@ -184,18 +184,6 @@ export default function CPIComparisonChart({
                             />
                         </LineChart>
                     </ResponsiveContainer>
-
-                    <div className="mt-6 text-sm text-gray-600 bg-blue-50 p-4 rounded">
-                        <p className="font-medium mb-2">💡 How to read this chart:</p>
-                        <ul className="list-disc list-inside space-y-1">
-                            <li><span className="text-blue-600 font-semibold">Blue line</span> = Your personal inflation rate over time</li>
-                            <li><span className="text-green-600 font-semibold">Green line</span> = Official US CPI inflation rate</li>
-                            <li><span className="text-red-600 font-semibold">Higher blue line</span> = You're experiencing MORE inflation than average</li>
-                            <li><span className="text-green-600 font-semibold">Lower blue line</span> = You're experiencing LESS inflation than average</li>
-                            <li>Use the time range buttons (3M, 6M, 1Y, 2Y) to adjust the view</li>
-                            <li>Toggle between MoM (month-over-month) and YoY (year-over-year) metrics</li>
-                        </ul>
-                    </div>
                 </>
             ) : (
                 <div className="text-center text-gray-500 py-12">

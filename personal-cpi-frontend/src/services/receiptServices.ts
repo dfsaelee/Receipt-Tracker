@@ -58,6 +58,16 @@ export const deleteReceipt = async (id: number): Promise<void> => {
     });
 };
 
+export const updateReceiptCategory = async (receiptId: number, categoryId: number): Promise<void> => {
+    return apiClient(`/receipts/${receiptId}/category`, {
+        method: 'PATCH',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ categoryId }),
+    });
+};
+
 export const getAllReceipts = async (
     page = 0,
     size = 20

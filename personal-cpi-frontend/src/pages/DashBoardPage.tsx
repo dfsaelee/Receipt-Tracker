@@ -340,33 +340,6 @@ export default function DashboardPage() {
           onCategoryChange={setSelectedTimeSeriesCategory}
           onCalculateAll={handleCalculateCPI}
         />
-
-        {/* Quick Actions */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <button
-            onClick={() => navigate('/upload')}
-            className="bg-blue-500 text-white p-6 rounded-lg shadow hover:bg-blue-600 text-left transition"
-          >
-            <h3 className="font-bold text-lg mb-2">Upload Receipt</h3>
-            <p className="text-sm text-blue-100">Add a new receipt to track your spending</p>
-          </button>
-
-          <button
-            onClick={() => navigate('/receipts')}
-            className="bg-purple-500 text-white p-6 rounded-lg shadow hover:bg-purple-600 text-left transition"
-          >
-            <h3 className="font-bold text-lg mb-2">View Archive</h3>
-            <p className="text-sm text-purple-100">Browse all your saved receipts</p>
-          </button>
-
-          <button
-            onClick={() => navigate('/analytics')}
-            className="bg-green-500 text-white p-6 rounded-lg shadow hover:bg-green-600 text-left transition"
-          >
-            <h3 className="font-bold text-lg mb-2">Analytics</h3>
-            <p className="text-sm text-green-100">Deep dive into your spending patterns</p>
-          </button>
-        </div>
       </div>
     </div>
   );
