@@ -14,7 +14,7 @@ export interface ChartDataPoint {
  */
 export function transformTimeSeriesData(
     data: CPIComparisonTimeSeries[],
-    selectedCategory: number | 'all',
+    _selectedCategory: number | 'all',
     metricType: 'mom' | 'yoy'
 ): ChartDataPoint[] {
     if (!data || data.length === 0) return [];

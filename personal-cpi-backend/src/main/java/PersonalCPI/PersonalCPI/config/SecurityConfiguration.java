@@ -40,6 +40,7 @@ public class SecurityConfiguration {
                 .csrf(csrf ->csrf.disable())
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers("/api/admin/**").authenticated()
                         .requestMatchers("/api/receipts/**").authenticated()
                         .requestMatchers("/api/cpi/**").authenticated()

@@ -1,0 +1,28 @@
+# Build artifacts
+build/
+bin/
+.gradle/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# Environment files (will be passed separately)
+.env.backup
+
+# Documentation
+*.md
+SAM-TESTING.md
+
+# AWS SAM
+template.yaml
+samconfig.toml
+
+# Test files
+login_new.json

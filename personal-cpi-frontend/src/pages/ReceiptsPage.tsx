@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getAllReceipts } from '../services/receiptServices';
+import { getAllReceipts, deleteReceipt } from '../services/receiptServices';
+import EditReceiptModal from '../components/EditReceiptModal';
 import type { Receipt, PaginatedReceipts } from '../types/receipt';
 
 export default function ReceiptsPage() {
@@ -11,6 +12,8 @@ export default function ReceiptsPage() {
     const [totalPages, setTotalPages] = useState(0);
     const [totalElements, setTotalElements] = useState(0);
     const [expandedReceipts, setExpandedReceipts] = useState<Set<number>>(new Set());
+    const [editingReceipt, setEditingReceipt] = useState<Receipt | null>(null);
+    const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const pageSize = 12;
 
     useEffect(() => {
@@ -53,6 +56,43 @@ export default function ReceiptsPage() {
         if (newPage >= 0 && newPage < totalPages) {
             setCurrentPage(newPage);
             window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    };
+
+    const handleEdit = (receipt: Receipt) => {
+        setEditingReceipt(receipt);
+        setIsEditModalOpen(true);
+    };
+
+    const handleCloseEdit = () => {
+        setEditingReceipt(null);
+        setIsEditModalOpen(false);
+    };
+
+    const handleSaveEdit = () => {
+        loadReceipts();
+    };
+
+    const handleDelete = async (receipt: Receipt) => {
+        const confirmDelete = window.confirm(
+            `Are you sure you want to delete the receipt from ${receipt.storeName}?\n\nThis action cannot be undone.`
+        );
+
+        if (!confirmDelete) return;
+
+        try {
+            await deleteReceipt(receipt.receiptId);
+
+            // Refresh receipts
+            await loadReceipts();
+
+            // If we deleted the last item on this page and it's not the first page, go back
+            if (receipts.length === 1 && currentPage > 0) {
+                setCurrentPage(currentPage - 1);
+            }
+        } catch (error) {
+            alert('Failed to delete receipt. Please try again.');
+            console.error('Delete error:', error);
         }
     };
 
@@ -149,9 +189,25 @@ export default function ReceiptsPage() {
                                             {formatDate(receipt.purchaseDate)}
                                         </p>
 
+                                        {/* Action Buttons */}
+                                        <div className="flex gap-2 mt-3">
+                                            <button
+                                                onClick={() => handleEdit(receipt)}
+                                                className="flex-1 bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 transition text-sm font-medium"
+                                            >
+                                                Edit
+                                            </button>
+                                            <button
+                                                onClick={() => handleDelete(receipt)}
+                                                className="flex-1 bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600 transition text-sm font-medium"
+                                            >
+                                                Delete
+                                            </button>
+                                        </div>
+
                                         {/* Items Section */}
                                         {receipt.items && receipt.items.length > 0 && (
-                                            <div className="border-t pt-3">
+                                            <div className="border-t pt-3 mt-3">
                                                 <button
                                                     onClick={() => toggleItems(receipt.receiptId)}
                                                     className="flex items-center justify-between w-full text-sm font-medium text-gray-700 hover:text-blue-600 transition"
@@ -218,8 +274,8 @@ export default function ReceiptsPage() {
                                                 key={pageNum}
                                                 onClick={() => handlePageChange(pageNum)}
                                                 className={`px-4 py-2 rounded-lg font-medium transition ${currentPage === pageNum
-                                                        ? 'bg-blue-500 text-white'
-                                                        : 'bg-white border border-gray-300 hover:bg-gray-50'
+                                                    ? 'bg-blue-500 text-white'
+                                                    : 'bg-white border border-gray-300 hover:bg-gray-50'
                                                     }`}
                                             >
                                                 {pageNum + 1}
@@ -240,6 +296,15 @@ export default function ReceiptsPage() {
                     </>
                 )}
             </div>
+
+            {/* Edit Modal */}
+            {isEditModalOpen && editingReceipt && (
+                <EditReceiptModal
+                    receipt={editingReceipt}
+                    onClose={handleCloseEdit}
+                    onSave={handleSaveEdit}
+                />
+            )}
         </div>
     );
 }

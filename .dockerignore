@@ -1,0 +1,23 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Documentation
+*.md
+README*
+
+# Test files
+*.jpg
+*.jpeg
+*.webp
+*.png
+
+# Editor
+.idea
+.vscode
+
+# Scripts
+scripts.txt
+scripts.md
+plans.txt
