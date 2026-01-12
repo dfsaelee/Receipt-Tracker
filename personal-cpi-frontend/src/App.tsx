@@ -7,6 +7,7 @@ import VerifyEmailPage from './pages/VerifyEmailPage';
 import UploadReceiptPage from './pages/UploadReceiptPage';
 import DashBoardPage from './pages/DashBoardPage';
 import ReceiptsPage from './pages/ReceiptsPage';
+import WrappedPage from './pages/WrappedPage';
 import Navbar from './components/Navbar';
 // Import other pages as you create them
 
@@ -50,6 +51,16 @@ function App() {
                 <Navbar />
                 <ReceiptsPage />
               </>
+            }
+          />
+
+          {/* Wrapped Page */}
+          <Route
+            path="/wrapped"
+            element={
+              <ProtectedRoute>
+                <WrappedPage />
+              </ProtectedRoute>
             }
           />
 

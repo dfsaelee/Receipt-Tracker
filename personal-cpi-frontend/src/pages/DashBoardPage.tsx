@@ -162,6 +162,12 @@ export default function DashboardPage() {
     }
   };
 
+  // Handle wrapped button click - navigate to wrapped page
+  const handleViewWrapped = () => {
+    navigate(`/wrapped?year=${categoryYear}&month=${categoryMonth}`);
+  };
+
+
   // Transform monthly data for chart
   const getMonthlyChartData = () => {
     if (!monthlySummary || monthlySummary.length === 0) return [];
@@ -248,6 +254,16 @@ export default function DashboardPage() {
               + Upload Receipt
             </button>
           </div>
+        </div>
+
+        {/* View Wrapped Button */}
+        <div className="mb-8">
+          <button
+            onClick={handleViewWrapped}
+            className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white px-6 py-4 rounded-lg font-bold shadow-lg hover:shadow-xl transition"
+          >
+            View Your {new Date(categoryYear, categoryMonth - 1).toLocaleString('default', { month: 'long' })} Wrapped
+          </button>
         </div>
 
         {/* Monthly Spending Chart - No filters, shows all months */}

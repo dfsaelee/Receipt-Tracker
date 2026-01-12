@@ -2,7 +2,7 @@
 
 Track your personal spending and compare it to official CPI inflation data.
 
-## 🚀 Quick Start with Docker
+## Quick Start with Docker
 
 ### 1. Setup Database (One-Time)
 
@@ -51,7 +51,7 @@ docker-compose down
 docker-compose down -v
 ```
 
-## 📊 Checking Status
+## Checking Status
 
 ### View running containers
 ```bash
@@ -73,7 +73,7 @@ docker-compose logs -f frontend
 curl http://localhost:8080/actuator/health
 ```
 
-## 🛠️ Development (Without Docker)
+## Development (Without Docker)
 
 ### Backend
 ```bash
@@ -88,7 +88,7 @@ npm install
 npm run dev
 ```
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 receipt-tracker/
@@ -105,7 +105,7 @@ receipt-tracker/
     └── src/
 ```
 
-## 🐛 Troubleshooting
+## Troubleshooting
 
 ### Port already in use
 ```bash
@@ -136,7 +136,7 @@ docker-compose down
 docker-compose up --build
 ```
 
-## 🏗️ Building Individual Services
+## Building Individual Services
 
 ```bash
 # Backend only
@@ -148,7 +148,7 @@ docker build -t personal-cpi-frontend ./personal-cpi-frontend
 docker run -p 3000:80 personal-cpi-frontend
 ```
 
-## 📚 Additional Resources
+## Additional Resources
 
 - `DOCKER.md` - Detailed Docker documentation and architecture
 - `sql/README.md` - Database schema documentation
