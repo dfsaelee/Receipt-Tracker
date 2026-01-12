@@ -228,12 +228,19 @@ public class ReceiptService {
         receipt.setAmount(updateDto.getAmount());
         receipt.setImageKey(updateDto.getImageKey());
 
+        // Clear the items collection to prevent Hibernate from trying to manage deleted items
+        if (receipt.getItems() != null) {
+            receipt.getItems().clear();
+        }
+
         Receipt savedReceipt = receiptRepository.save(receipt);
         
         // Update receipt items if provided
         if (updateDto.getItems() != null) {
             // Delete existing items
             receiptItemRepository.deleteByReceiptId(receiptId);
+            // Flush to ensure deletes are committed
+            receiptItemRepository.flush();
             
             // Create new items
             if (!updateDto.getItems().isEmpty()) {

@@ -175,8 +175,11 @@ public class ReceiptController {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
+            // Log the actual error for debugging
+            e.printStackTrace();
+            System.err.println("Error updating receipt: " + e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("error", "Failed to update receipt"));
+                    .body(Map.of("error", "Failed to update receipt", "details", e.getMessage()));
         }
     }
 
