@@ -44,6 +44,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter  {
             @NonNull HttpServletResponse response,
             @NonNull FilterChain filterChain
     ) throws ServletException, IOException {
+        
+        // Skip JWT validation for public auth endpoints
+        String requestURI = request.getRequestURI();
+        if (requestURI.startsWith("/api/auth/")) {
+            System.out.println("Skipping JWT validation for auth endpoint: " + requestURI);
+            filterChain.doFilter(request, response);
+            return;
+        }
+        
         String jwt = null;
         
         // Try to get JWT from cookie first

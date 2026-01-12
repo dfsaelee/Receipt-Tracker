@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { authService } from '../services/authService';
+import { validatePassword, getPasswordStrengthLabel, getPasswordStrengthColor } from '../utils/passwordValidator';
 
 export default function RegisterPage() {
     const [email, setEmail] = useState('');
@@ -12,23 +13,26 @@ export default function RegisterPage() {
 
     const navigate = useNavigate();
 
+    // Real-time password validation
+    const passwordStrength = validatePassword(password);
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
 
         // Validation
-        if (password !== confirmPassword) {
-            setError('Passwords do not match');
-            return;
-        }
-
-        if (password.length < 8) {
-            setError('Password must be at least 8 characters long');
-            return;
-        }
-
         if (!username.trim()) {
             setError('Username is required');
+            return;
+        }
+
+        if (!passwordStrength.valid) {
+            setError(passwordStrength.errors.join('. '));
+            return;
+        }
+
+        if (password !== confirmPassword) {
+            setError('Passwords do not match');
             return;
         }
 
@@ -43,6 +47,18 @@ export default function RegisterPage() {
         } finally {
             setLoading(false);
         }
+    };
+
+    const getStrengthBarColor = () => {
+        const color = getPasswordStrengthColor(passwordStrength.score);
+        const colorMap: Record<string, string> = {
+            red: 'bg-red-500',
+            orange: 'bg-orange-500',
+            yellow: 'bg-yellow-500',
+            blue: 'bg-blue-500',
+            green: 'bg-green-500',
+        };
+        return colorMap[color] || 'bg-gray-300';
     };
 
     return (
@@ -82,10 +98,38 @@ export default function RegisterPage() {
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             className="w-full border border-gray-300 rounded px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                            placeholder="Minimum 8 characters"
+                            placeholder="Strong password"
                             required
-                            minLength={8}
                         />
+
+                        {/* Password Strength Indicator */}
+                        {password && (
+                            <div className="mt-2">
+                                <div className="flex justify-between items-center mb-1">
+                                    <span className="text-xs font-medium">
+                                        Strength: {getPasswordStrengthLabel(passwordStrength.score)}
+                                    </span>
+                                    <span className="text-xs text-gray-500">
+                                        {passwordStrength.score}/5
+                                    </span>
+                                </div>
+                                <div className="w-full bg-gray-200 rounded-full h-2">
+                                    <div
+                                        className={`h-2 rounded-full transition-all ${getStrengthBarColor()}`}
+                                        style={{ width: `${(passwordStrength.score / 5) * 100}%` }}
+                                    ></div>
+                                </div>
+                                {passwordStrength.errors.length > 0 && (
+                                    <ul className="mt-2 text-xs text-gray-600 space-y-1">
+                                        {passwordStrength.errors.map((err, idx) => (
+                                            <li key={idx} className="flex items-center">
+                                                <span className="text-red-500 mr-1">✗</span>{err}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </div>
+                        )}
                     </div>
 
                     <div className="mb-4">
@@ -97,7 +141,6 @@ export default function RegisterPage() {
                             className="w-full border border-gray-300 rounded px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                             placeholder="Re-enter your password"
                             required
-                            minLength={8}
                         />
                     </div>
 
@@ -109,8 +152,8 @@ export default function RegisterPage() {
 
                     <button
                         type="submit"
-                        disabled={loading}
-                        className="w-full bg-blue-600 text-white font-semibold py-2 rounded hover:bg-blue-800 disabled:bg-gray-400 transition-colors"
+                        disabled={loading || !passwordStrength.valid}
+                        className="w-full bg-blue-600 text-white font-semibold py-2 rounded hover:bg-blue-800 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
                     >
                         {loading ? 'Creating Account...' : 'Register'}
                     </button>

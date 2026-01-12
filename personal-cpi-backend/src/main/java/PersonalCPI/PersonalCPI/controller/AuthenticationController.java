@@ -5,7 +5,9 @@ import PersonalCPI.PersonalCPI.model.User;
 import PersonalCPI.PersonalCPI.responses.LoginResponse;
 import PersonalCPI.PersonalCPI.service.AuthenticationService;
 import PersonalCPI.PersonalCPI.service.JwtService;
+import PersonalCPI.PersonalCPI.service.LoginRateLimitService;
 import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,9 +20,15 @@ import java.util.Map;
 public class AuthenticationController {
     private final JwtService jwtService;
     private final AuthenticationService authenticationService;
-    public AuthenticationController(JwtService jwtService, AuthenticationService authenticationService) {
-            this.jwtService = jwtService;
+    private final LoginRateLimitService loginRateLimitService;
+    
+    public AuthenticationController(
+            JwtService jwtService, 
+            AuthenticationService authenticationService,
+            LoginRateLimitService loginRateLimitService) {
+        this.jwtService = jwtService;
         this.authenticationService = authenticationService;
+        this.loginRateLimitService = loginRateLimitService;
     }
 
     @PostMapping("/signup")
@@ -40,7 +48,23 @@ public class AuthenticationController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> authenticate(@RequestBody LoginUserDto loginUserDto, HttpServletResponse response) {
+    public ResponseEntity<?> authenticate(
+            @RequestBody LoginUserDto loginUserDto, 
+            HttpServletRequest request,
+            HttpServletResponse response) {
+        
+        // Rate limiting by IP address
+        String ipAddress = request.getRemoteAddr();
+        if (!loginRateLimitService.tryConsume(ipAddress)) {
+            long secondsUntilRefill = loginRateLimitService.getSecondsUntilRefill();
+            response.setHeader("X-RateLimit-Retry-After", String.valueOf(secondsUntilRefill));
+            return ResponseEntity.status(429).body(Map.of(
+                "error", "Too many login attempts",
+                "message", "Please try again in " + (secondsUntilRefill / 60) + " minutes",
+                "retryAfter", secondsUntilRefill
+            ));
+        }
+        
         try {
             User authenticatedUser = authenticationService.authenticate(loginUserDto);
             String jwtToken = jwtService.generateToken(authenticatedUser);
