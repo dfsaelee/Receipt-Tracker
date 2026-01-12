@@ -11,9 +11,15 @@ export const wrappedService = {
             ? await cpiService.getPersonalCpi(year - 1, 12)
             : await cpiService.getPersonalCpi(year, month - 1);
 
-        // 3. Get official CPI for all categories
-        const categoryIds = [1, 2, 3, 4, 5, 6, 7, 8];
-        const officialCPIs = await cpiService.getOfficialCpiByCategories(year, month, categoryIds);
+        // 3. Get official CPI for all categories (may not be available for recent months)
+        let officialCPIs: Map<number, any> = new Map();
+        try {
+            const categoryIds = [1, 2, 3, 4, 5, 6, 7, 8];
+            officialCPIs = await cpiService.getOfficialCpiByCategories(year, month, categoryIds);
+        } catch (error) {
+            console.warn(`Official CPI data not available for ${year}-${month}`, error);
+            // Continue without official CPI data - we can still show personal spending
+        }
 
         // 4. Calculate spending change
         const percentChange = lastMonth.totalSpending > 0
@@ -31,7 +37,7 @@ export const wrappedService = {
             weightPercent: 0,
         };
 
-        // 6. Find high inflation categories (>3% YoY)
+        // 6. Find high inflation categories (>3% YoY) - only if official CPI data available
         const highInflationCategories = Array.from(officialCPIs.entries())
             .filter(([_, cpi]) => cpi.yoyChangePercent > 3)
             .map(([categoryId, cpi]) => {

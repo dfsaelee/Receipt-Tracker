@@ -4,12 +4,11 @@ export const apiClient = async (
     endpoint: string,
     options: RequestInit = {}
 ): Promise<any> => {
-    const token = localStorage.getItem('jwt_token');
     const config: RequestInit = {
         ...options,
+        credentials: 'include', // Important! Sends httpOnly cookies
         headers: {
             'Content-Type': 'application/json',
-            ...(token && { Authorization: `Bearer ${token}` }),
             ...options.headers,
         },
     };

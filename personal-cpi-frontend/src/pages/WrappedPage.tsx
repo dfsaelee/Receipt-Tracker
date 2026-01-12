@@ -38,7 +38,7 @@ export default function WrappedPage() {
             // Provide more helpful error messages
             if (err instanceof Error) {
                 if (err.message.includes('404') || err.message.includes('Not Found')) {
-                    setError(`No spending data available for ${new Date(year, month - 1).toLocaleString('default', { month: 'long' })} ${year}. Upload some receipts for this month first!`);
+                    setError(`No CPI data calculated for ${new Date(year, month - 1).toLocaleString('default', { month: 'long' })} ${year}. Make sure you have uploaded receipts for this month, then your personal CPI will be automatically calculated.`);
                 } else {
                     setError(err.message);
                 }

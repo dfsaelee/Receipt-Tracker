@@ -8,9 +8,7 @@ export const uploadReceipt = async (file: File): Promise<{ key: string }> => {
 
     const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/receipts/upload`, {
         method: 'POST',
-        headers: {
-            Authorization: `Bearer ${localStorage.getItem('jwt_token')}`,
-        },
+        credentials: 'include', // Important! Sends httpOnly cookies
         body: formData,
     });
 

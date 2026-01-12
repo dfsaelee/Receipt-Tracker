@@ -162,9 +162,18 @@ export default function DashboardPage() {
     }
   };
 
-  // Handle wrapped button click - navigate to wrapped page
+  // Calculate previous month (for wrapped button)
+  const getPreviousMonth = () => {
+    if (categoryMonth === 1) {
+      return { year: categoryYear - 1, month: 12 };
+    }
+    return { year: categoryYear, month: categoryMonth - 1 };
+  };
+
+  // Handle wrapped button click - navigate to wrapped page for PREVIOUS month
   const handleViewWrapped = () => {
-    navigate(`/wrapped?year=${categoryYear}&month=${categoryMonth}`);
+    const { year, month } = getPreviousMonth();
+    navigate(`/wrapped?year=${year}&month=${month}`);
   };
 
 
@@ -262,7 +271,7 @@ export default function DashboardPage() {
             onClick={handleViewWrapped}
             className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white px-6 py-4 rounded-lg font-bold shadow-lg hover:shadow-xl transition"
           >
-            View Your {new Date(categoryYear, categoryMonth - 1).toLocaleString('default', { month: 'long' })} Wrapped
+            View Your {new Date(getPreviousMonth().year, getPreviousMonth().month - 1).toLocaleString('default', { month: 'long' })} Wrapped
           </button>
         </div>
 

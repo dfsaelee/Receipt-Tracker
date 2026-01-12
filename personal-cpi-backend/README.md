@@ -88,14 +88,60 @@ SPRING_PROFILES_ACTIVE=dev
 
 ## API Endpoints
 
-All endpoints require JWT authentication via `Authorization: Bearer <token>` header (except auth endpoints).
-
 ### Authentication
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/auth/register` | Register new user |
-| POST | `/api/auth/login` | Login and get JWT token |
+All protected endpoints now use **httpOnly cookies** for JWT authentication (more secure than Bearer tokens).
+
+| Method | Endpoint | Description | Authentication |
+|--------|----------|-------------|----------------|
+| POST | `/api/auth/signup` | Register new user | None |
+| POST | `/api/auth/login` | Login and receive JWT in httpOnly cookie | None |
+| POST | `/api/auth/logout` | Clear authentication cookie | Cookie |
+| POST | `/api/auth/verify` | Verify email with OTP code | None |
+| POST | `/api/auth/resend` | Resend verification email | None |
+
+#### Login Request/Response
+
+**Request:**
+```json
+POST /api/auth/login
+{
+  "email": "user@example.com",
+  "password": "yourpassword"
+}
+```
+
+**Response:**
+```json
+{
+  "userId": 123,
+  "email": "user@example.com",
+  "authenticated": true,
+  "expiresIn": 86400000
+}
+```
+
+**Cookie Set:**
+- Name: `jwt_token`
+- HttpOnly: `true`
+- Secure: `true` (production only)
+- SameSite: `Strict`
+- Max-Age: `86400` (24 hours)
+
+**Note:** The JWT token is **not** returned in the response body. It's automatically set as an httpOnly cookie which the browser sends with subsequent requests.
+
+#### Authentication for Protected Routes
+
+Protected endpoints automatically read the JWT from the cookie. **No Authorization header needed!**
+
+For backward compatibility, the API also accepts JWT via `Authorization: Bearer <token>` header.
+
+**Frontend requests must include:**
+```javascript
+fetch('/api/receipts', {
+  credentials: 'include' // Important! Sends cookies
+})
+```
 
 ### Receipts
 
@@ -258,6 +304,13 @@ GET /api/cpi/comparison?year=2024&month=12
 
 ## Important Notes
 
+### Security
+- **Authentication:** JWT tokens are stored in httpOnly cookies for XSS protection
+- **CORS:** Frontend must use `credentials: 'include'` to send cookies
+- **Rate Limiting:** Implemented using Bucket4j (10 uploads/min, 100 API calls/min)
+- **Backward Compatibility:** API accepts both cookie and Bearer token authentication
+
+### Data Management
 - All receipt responses automatically include items
 - Presigned S3 URLs expire after 1 hour; fetch fresh URLs as needed
 - Deleting receipts cascades to items and S3 images

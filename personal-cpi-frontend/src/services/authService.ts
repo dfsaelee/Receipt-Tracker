@@ -16,18 +16,6 @@ interface LoginData {
     password: string;
 }
 
-// Helper function to decode JWT and extract userId
-function decodeJWT(token: string): { userId: number } {
-    const base64Url = token.split('.')[1];
-    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-    const jsonPayload = decodeURIComponent(
-        atob(base64)
-            .split('')
-            .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-            .join('')
-    );
-    return JSON.parse(jsonPayload);
-}
 
 export const authService = {
     // register new user: 
@@ -48,6 +36,7 @@ export const authService = {
     login: async (data: LoginData): Promise<LoginResponse> => {
         const response = await fetch(`${API_BASE_URL}/auth/login`, {
             method: 'POST',
+            credentials: 'include', // Important! Sends cookies
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(data),
         });
@@ -63,29 +52,33 @@ export const authService = {
 
         const result = await response.json();
 
-        // Decode JWT to extract userId
-        const decoded = decodeJWT(result.token);
-
-        // Save for future requests
-        localStorage.setItem('jwt_token', result.token);
-        localStorage.setItem('user_id', decoded.userId.toString());
+        // Store user info (but NOT the token - it's in httpOnly cookie!)
+        localStorage.setItem('user_id', result.userId.toString());
+        if (result.email) {
+            localStorage.setItem('user_email', result.email);
+        }
 
         return result;
     },
 
-    logout: () => {
-        localStorage.removeItem('jwt_token');
-        localStorage.removeItem('user_id');
+    logout: async () => {
+        try {
+            await fetch(`${API_BASE_URL}/auth/logout`, {
+                method: 'POST',
+                credentials: 'include', // Important! Sends cookies
+            });
+        } catch (error) {
+            console.error('Logout error:', error);
+        } finally {
+            // Clear user info from localStorage
+            localStorage.removeItem('user_id');
+            localStorage.removeItem('user_email');
+        }
     },
 
-    // Check if user is logged in
+    // Check if user is logged in (by checking if we have user info)
     isAuthenticated: (): boolean => {
-        return !!localStorage.getItem('jwt_token');
-    },
-
-    // Get current token
-    getToken: (): string | null => {
-        return localStorage.getItem('jwt_token');
+        return !!localStorage.getItem('user_id');
     },
 
     getId: (): string | null => {

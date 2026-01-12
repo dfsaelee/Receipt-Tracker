@@ -5,6 +5,8 @@ import PersonalCPI.PersonalCPI.model.User;
 import PersonalCPI.PersonalCPI.responses.LoginResponse;
 import PersonalCPI.PersonalCPI.service.AuthenticationService;
 import PersonalCPI.PersonalCPI.service.JwtService;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -38,16 +40,44 @@ public class AuthenticationController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> authenticate(@RequestBody LoginUserDto loginUserDto) {
+    public ResponseEntity<?> authenticate(@RequestBody LoginUserDto loginUserDto, HttpServletResponse response) {
         try {
-            User authenticatedUser = authenticationService.authenticate(loginUserDto); // will throw in authentication service if invalid
+            User authenticatedUser = authenticationService.authenticate(loginUserDto);
             String jwtToken = jwtService.generateToken(authenticatedUser);
-            LoginResponse loginResponse = new LoginResponse(jwtService.getExpirationTime(), jwtToken);
-            return ResponseEntity.ok(loginResponse);
+            
+            // Create httpOnly cookie for JWT
+            Cookie jwtCookie = new Cookie("jwt_token", jwtToken);
+            jwtCookie.setHttpOnly(true);
+            jwtCookie.setSecure(false); // Set to true in production with HTTPS
+            jwtCookie.setPath("/");
+            jwtCookie.setMaxAge(24 * 60 * 60); // 24 hours
+            // jwtCookie.setAttribute("SameSite", "Strict"); // Add in Spring Boot 3.1+
+            
+            response.addCookie(jwtCookie);
+            
+            // Return user data without token
+            return ResponseEntity.ok(Map.of(
+                "userId", authenticatedUser.getId(),
+                "email", authenticatedUser.getEmail(),
+                "authenticated", true,
+                "expiresIn", jwtService.getExpirationTime()
+            ));
         }
         catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
+    }
+    
+    @PostMapping("/logout")
+    public ResponseEntity<?> logout(HttpServletResponse response) {
+        // Clear the JWT cookie
+        Cookie cookie = new Cookie("jwt_token", null);
+        cookie.setMaxAge(0);
+        cookie.setPath("/");
+        cookie.setHttpOnly(true);
+        response.addCookie(cookie);
+        
+        return ResponseEntity.ok(Map.of("message", "Logged out successfully"));
     }
 
     @PostMapping("/verify")

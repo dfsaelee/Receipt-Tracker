@@ -44,21 +44,40 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter  {
             @NonNull HttpServletResponse response,
             @NonNull FilterChain filterChain
     ) throws ServletException, IOException {
-        final String authHeader = request.getHeader("Authorization");
+        String jwt = null;
+        
+        // Try to get JWT from cookie first
+        if (request.getCookies() != null) {
+            for (jakarta.servlet.http.Cookie cookie : request.getCookies()) {
+                if ("jwt_token".equals(cookie.getName())) {
+                    jwt = cookie.getValue();
+                    System.out.println("JWT found in cookie");
+                    break;
+                }
+            }
+        }
+        
+        // Fallback to Authorization header (for backward compatibility)
+        if (jwt == null) {
+            final String authHeader = request.getHeader("Authorization");
+            if (authHeader != null && authHeader.startsWith("Bearer ")) {
+                jwt = authHeader.substring(7);
+                System.out.println("JWT found in Authorization header");
+            }
+        }
 
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            System.out.println("No Bearer token found, continuing without auth");
+        if (jwt == null) {
+            System.out.println("No JWT token found, continuing without auth");
             filterChain.doFilter(request, response);
             return;
         }
 
         try {
-            final String jwt = authHeader.substring(7);
-            final String userName = jwtService.extractUsername(jwt); // extract username
+            final String userName = jwtService.extractUsername(jwt);
 
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
-            if (userName != null && authentication == null) { // if no authentication
+            if (userName != null && authentication == null) {
                 UserDetails userDetails = this.userDetailsService.loadUserByUsername(userName);
 
                 if (jwtService.isTokenValid(jwt, userDetails)) {
@@ -69,8 +88,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter  {
                             userDetails.getAuthorities()
                     );
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                    SecurityContextHolder.getContext().setAuthentication(authToken); // set auth in security context
-                }  else { // else token is invalid, and give 401
+                    SecurityContextHolder.getContext().setAuthentication(authToken);
+                } else {
                     response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                     response.setContentType("application/json");
                     response.getWriter().write("{\"error\": \"Invalid JWT token\"}");

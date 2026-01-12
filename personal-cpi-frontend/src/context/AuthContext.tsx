@@ -6,7 +6,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   userId: number | null;
   login: (email: string, password: string) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
   loading: boolean;
 }
 
@@ -19,10 +19,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Check if user is already logged in on mount
   useEffect(() => {
-    const token = authService.getToken();
     const storedUserId = localStorage.getItem('user_id');
 
-    if (token && storedUserId) {
+    if (storedUserId) {
       setIsAuthenticated(true);
       setUserId(parseInt(storedUserId));
     }
@@ -36,8 +35,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUserId(id != null ? parseInt(id) : null);
   };
 
-  const logout = () => {
-    authService.logout();
+  const logout = async () => {
+    await authService.logout();
     setIsAuthenticated(false);
     setUserId(null);
   };
