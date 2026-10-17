@@ -198,13 +198,13 @@ export default function DashboardPage() {
     if (!categoryPersonalCPI || !categoryPersonalCPI.categories) return [];
 
     return categoryPersonalCPI.categories
-      .filter((c: any) => c.spending > 0)
-      .map((category: any) => ({
+      .filter(c => c.spending > 0)
+      .map(category => ({
         name: category.categoryName,
         value: category.spending,
         percentage: category.weightPercent,
       }))
-      .sort((a: any, b: any) => b.value - a.value);
+      .sort((a, b) => b.value - a.value);
   };
 
 

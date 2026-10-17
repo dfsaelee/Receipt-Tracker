@@ -25,6 +25,30 @@ interface CPIComparisonChartProps {
     onCalculateAll: () => void;
 }
 
+// Custom tooltip that handles null values gracefully
+const CustomTooltip = ({ active, payload }: { active?: boolean; payload?: readonly { payload: ChartDataPoint }[] }) => {
+    if (!active || !payload || !payload.length) return null;
+    const dataPoint = payload[0]?.payload as ChartDataPoint | undefined;
+    if (!dataPoint) return null;
+
+    return (
+        <div className="bg-white p-4 border border-gray-300 rounded shadow-lg">
+            <p className="font-bold mb-2">{dataPoint.dateLabel}</p>
+            <p className="text-blue-600">
+                Your CPI: {dataPoint.personalCPI !== null ? `${dataPoint.personalCPI}%` : 'No data'}
+            </p>
+            <p className="text-green-600">
+                Official CPI: {dataPoint.officialCPI !== null ? `${dataPoint.officialCPI}%` : 'No data'}
+            </p>
+            {dataPoint.difference !== null && (
+                <p className={`text-sm font-semibold mt-1 ${dataPoint.difference > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                    {dataPoint.difference > 0 ? '↑' : '↓'} {Math.abs(dataPoint.difference)}% difference
+                </p>
+            )}
+        </div>
+    );
+};
+
 export default function CPIComparisonChart({
     data,
     categories,
@@ -40,29 +64,6 @@ export default function CPIComparisonChart({
 }: CPIComparisonChartProps) {
     const chartData = transformTimeSeriesData(data, selectedCategory, metricType);
 
-    // Custom tooltip that handles null values gracefully
-    const CustomTooltip = ({ active, payload }: any) => {
-        if (!active || !payload || !payload.length) return null;
-        const dataPoint = payload[0]?.payload as ChartDataPoint | undefined;
-        if (!dataPoint) return null;
-
-        return (
-            <div className="bg-white p-4 border border-gray-300 rounded shadow-lg">
-                <p className="font-bold mb-2">{dataPoint.dateLabel}</p>
-                <p className="text-blue-600">
-                    Your CPI: {dataPoint.personalCPI !== null ? `${dataPoint.personalCPI}%` : 'No data'}
-                </p>
-                <p className="text-green-600">
-                    Official CPI: {dataPoint.officialCPI !== null ? `${dataPoint.officialCPI}%` : 'No data'}
-                </p>
-                {dataPoint.difference !== null && (
-                    <p className={`text-sm font-semibold mt-1 ${dataPoint.difference > 0 ? 'text-red-600' : 'text-green-600'}`}>
-                        {dataPoint.difference > 0 ? '↑' : '↓'} {Math.abs(dataPoint.difference)}% difference
-                    </p>
-                )}
-            </div>
-        );
-    };
 
     return (
         <div className={`bg-white p-6 rounded-lg shadow mb-8 transition-opacity duration-300 ${loading ? 'opacity-50' : 'opacity-100'}`}>

@@ -66,7 +66,7 @@ export default function VerifyEmailPage() {
             }
 
             alert('Verification code sent! Check your email.');
-        } catch (err) {
+        } catch {
             setError('Failed to resend code. Please try again.');
         } finally {
             setResending(false);

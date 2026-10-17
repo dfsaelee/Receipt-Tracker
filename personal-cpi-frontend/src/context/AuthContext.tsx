@@ -1,32 +1,15 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { authService } from '../services/authService';
-
-interface AuthContextType {
-  isAuthenticated: boolean;
-  userId: number | null;
-  login: (email: string, password: string) => Promise<void>;
-  logout: () => Promise<void>;
-  loading: boolean;
-}
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+import { AuthContext } from './authContextValue';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [userId, setUserId] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  // Check if user is already logged in on mount
-  useEffect(() => {
+  const [initialUserId] = useState(() => {
     const storedUserId = localStorage.getItem('user_id');
-
-    if (storedUserId) {
-      setIsAuthenticated(true);
-      setUserId(parseInt(storedUserId));
-    }
-    setLoading(false);
-  }, []);
+    return storedUserId ? parseInt(storedUserId) : null;
+  });
+  const [isAuthenticated, setIsAuthenticated] = useState(initialUserId !== null);
+  const [userId, setUserId] = useState<number | null>(initialUserId);
 
   const login = async (email: string, password: string) => {
     await authService.login({ email, password }); // local storage handled in authService
@@ -42,17 +25,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, userId, login, logout, loading }}>
+    <AuthContext.Provider value={{ isAuthenticated, userId, login, logout, loading: false }}>
       {children}
     </AuthContext.Provider>
   );
 }
 
-// Custom hook to use auth
-export function useAuth() {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within AuthProvider');
-  }
-  return context;
-}

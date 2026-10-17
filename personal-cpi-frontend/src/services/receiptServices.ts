@@ -1,5 +1,5 @@
 import { apiClient } from "../types/api";
-import type { PaginatedReceipts, Receipt } from "../types/receipt";
+import type { MonthlySummary, PaginatedReceipts, Receipt, ReceiptItem } from "../types/receipt";
 
 // upload to s3 
 export const uploadReceipt = async (file: File): Promise<{ key: string }> => {
@@ -20,12 +20,12 @@ export const uploadReceipt = async (file: File): Promise<{ key: string }> => {
 };
 
 // poll until data receipt data has appeared in database
-export const pollForReceipt = async (key: string, maxAttempts = 15): Promise<any> => {
+export const pollForReceipt = async (key: string, maxAttempts = 15): Promise<Receipt> => {
     for (let i = 0; i < maxAttempts; i++) {
         try {
-            const receipt = await apiClient(`/receipts/by-key?key=${encodeURIComponent(key)}`);
+            const receipt = await apiClient<Receipt>(`/receipts/by-key?key=${encodeURIComponent(key)}`);
             return receipt;
-        } catch (error) {
+        } catch {
             if (i < maxAttempts - 1) {
                 await new Promise(res => setTimeout(res, 2000)); // wait 
             } else {
@@ -40,7 +40,7 @@ export const getReceiptById = async (id: number) => {
     return apiClient(`/receipts/${id}`);
 };
 
-export const updateReceipt = async (id: number, data: any) => {
+export const updateReceipt = async (id: number, data: Partial<Omit<Receipt, 'items'>> & { items?: Partial<ReceiptItem>[] }) => {
     return apiClient(`/receipts/${id}`, {
         method: 'PUT',
         headers: {
@@ -84,7 +84,7 @@ export const getCurrentMonthSummary = async () => {
     return apiClient('/receipts/summary/current-month');
 };
 
-export const getMonthlySummary = async () => {
+export const getMonthlySummary = async (): Promise<MonthlySummary[]> => {
     return apiClient('/receipts/summary/monthly');
 };
 

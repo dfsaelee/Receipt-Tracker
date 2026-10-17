@@ -1,5 +1,5 @@
 import { apiClient } from "../types/api";
-import type { PersonalCPI, OfficialCPI } from "../types/receipt";
+import type { PersonalCPI, OfficialCPI, CPIComparisonTimeSeries } from "../types/receipt";
 
 export const cpiService = {
     // Get personal CPI for specific month
@@ -65,7 +65,7 @@ export const cpiService = {
         startDate: string,
         endDate: string,
         categoryId?: number
-    ): Promise<any[]> => {
+    ): Promise<CPIComparisonTimeSeries[]> => {
         const params = new URLSearchParams();
         params.append('startDate', startDate);
         params.append('endDate', endDate);

@@ -1,5 +1,6 @@
 import { cpiService } from './cpiService';
 import type { WrappedData } from '../types/wrapped';
+import type { OfficialCPI } from '../types/receipt';
 
 export const wrappedService = {
     generateWrapped: async (year: number, month: number): Promise<WrappedData> => {
@@ -12,7 +13,7 @@ export const wrappedService = {
             : await cpiService.getPersonalCpi(year, month - 1);
 
         // 3. Get official CPI for all categories (may not be available for recent months)
-        let officialCPIs: Map<number, any> = new Map();
+        let officialCPIs: Map<number, OfficialCPI> = new Map();
         try {
             const categoryIds = [1, 2, 3, 4, 5, 6, 7, 8];
             officialCPIs = await cpiService.getOfficialCpiByCategories(year, month, categoryIds);
@@ -39,7 +40,7 @@ export const wrappedService = {
 
         // 6. Find high inflation categories (>3% YoY) - only if official CPI data available
         const highInflationCategories = Array.from(officialCPIs.entries())
-            .filter(([_, cpi]) => cpi.yoyChangePercent > 3)
+            .filter(([, cpi]) => cpi.yoyChangePercent > 3)
             .map(([categoryId, cpi]) => {
                 const category = currentMonth.categories.find(c => c.categoryId === categoryId);
                 return {

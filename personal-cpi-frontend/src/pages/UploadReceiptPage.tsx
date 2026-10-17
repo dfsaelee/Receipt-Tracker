@@ -2,12 +2,12 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { uploadReceipt, pollForReceipt, updateReceiptCategory, deleteReceipt } from '../services/receiptServices';
 import { categoryService } from '../services/categoryService';
-import type { Category } from '../types/receipt';
+import type { Category, Receipt } from '../types/receipt';
 
 export default function UploadReceiptPage() {
   const navigate = useNavigate();
   const [status, setStatus] = useState<'idle' | 'uploading' | 'processing' | 'ready' | 'error'>('idle');
-  const [receipt, setReceipt] = useState<any>(null);
+  const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string>('');
@@ -221,7 +221,7 @@ export default function UploadReceiptPage() {
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Items</label>
                   <div className="border rounded-md divide-y">
-                    {receipt.items.map((item: any, idx: number) => (
+                    {receipt.items.map((item, idx) => (
                       <div key={idx} className="px-4 py-2 flex justify-between">
                         <span>{item.itemName}</span>
                         <span className="text-gray-600">

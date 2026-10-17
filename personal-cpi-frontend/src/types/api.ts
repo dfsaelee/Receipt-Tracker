@@ -1,9 +1,9 @@
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
-export const apiClient = async (
+export const apiClient = async <T = unknown>(
     endpoint: string,
     options: RequestInit = {}
-): Promise<any> => {
+): Promise<T> => {
     const config: RequestInit = {
         ...options,
         credentials: 'include', // Important! Sends httpOnly cookies
